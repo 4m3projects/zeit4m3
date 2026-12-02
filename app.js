@@ -1,0 +1,177 @@
+"use strict";
+const regions={BW:"Baden-Württemberg",BY:"Bayern",BE:"Berlin",BB:"Brandenburg",HB:"Bremen",HH:"Hamburg",HE:"Hessen",MV:"Mecklenburg-Vorpommern",NI:"Niedersachsen",NW:"Nordrhein-Westfalen",RP:"Rheinland-Pfalz",SL:"Saarland",SN:"Sachsen",ST:"Sachsen-Anhalt",SH:"Schleswig-Holstein",TH:"Thüringen"};
+const cities={"Europe/Berlin":"Berlin","Europe/London":"London","Europe/Paris":"Paris","Europe/Istanbul":"Istanbul","Europe/Zurich":"Zürich","Europe/Vienna":"Wien","America/New_York":"New York","America/Los_Angeles":"Los Angeles","America/Sao_Paulo":"São Paulo","Africa/Johannesburg":"Johannesburg","Asia/Dubai":"Dubai","Asia/Kolkata":"Neu-Delhi","Asia/Singapore":"Singapur","Asia/Tokyo":"Tokio","Asia/Seoul":"Seoul","Australia/Sydney":"Sydney","Pacific/Auckland":"Auckland","UTC":"UTC"};
+const pad=n=>String(n).padStart(2,"0");
+const key=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const localDay=(y,m,d)=>new Date(y,m,d,12);
+function span(ms,precise=false){
+ const v=Math.max(0,ms),s=precise?Math.floor(v/1000):Math.ceil(v/1000);
+ return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(pad).join(":")+(precise?","+pad(Math.floor(v/10)%100):"");
+}
+function easter(y){
+ const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),q=h+l-7*m+114;
+ return localDay(y,Math.floor(q/31)-1,q%31+1);
+}
+function holidays(y,region){
+ if(y<2026||y>2035)return {};
+ const t={},fixed=(m,d,n)=>{t[key(localDay(y,m-1,d))]=n;};
+ const add=(when,states,m,d,n)=>{if(states.includes(when))fixed(m,d,n);};
+ const es=easter(y),rel=(d,n)=>{t[key(localDay(y,es.getMonth(),es.getDate()+d))]=n;};
+ fixed(1,1,"Neujahr");fixed(5,1,"Tag der Arbeit");fixed(10,3,"Tag der Deutschen Einheit");fixed(12,25,"1. Weihnachtstag");fixed(12,26,"2. Weihnachtstag");
+ rel(-2,"Karfreitag");rel(1,"Ostermontag");rel(39,"Christi Himmelfahrt");rel(50,"Pfingstmontag");
+ if(region==="BB"){rel(0,"Ostersonntag");rel(49,"Pfingstsonntag");}
+ if(["BW","BY","HE","NW","RP","SL"].includes(region))rel(60,"Fronleichnam");
+ add(region,["BW","BY","ST"],1,6,"Heilige Drei Könige");add(region,["BE","MV"],3,8,"Internationaler Frauentag");
+ add(region,["SL"],8,15,"Mariä Himmelfahrt");add(region,["TH"],9,20,"Weltkindertag");
+ add(region,["BB","HB","HH","MV","NI","SN","ST","SH","TH"],10,31,"Reformationstag");
+ add(region,["BW","BY","NW","RP","SL"],11,1,"Allerheiligen");
+ if(region==="SN"){const d=localDay(y,10,22);d.setDate(22-((d.getDay()+4)%7));t[key(d)]="Buß- und Bettag";}
+ return t;
+}
+function nextAlarm(now,hh,mm){
+ const d=new Date(now);d.setHours(hh,mm,0,0);
+ if(d<=now){d.setDate(d.getDate()+1);d.setHours(hh,mm,0,0);}
+ return d;
+}
+if(typeof module!=="undefined")module.exports={regions,easter,holidays,nextAlarm,span,key};
+if(typeof document!=="undefined"){
+ const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+ const el=(tag,txt,cls)=>{const a=document.createElement(tag);if(txt)a.textContent=txt;if(cls)a.className=cls;return a;};
+ const set=(sel,s)=>{const a=$(sel);if(a.textContent!==s)a.textContent=s;};
+ let saved={};try{saved=JSON.parse(localStorage.getItem("zeit4m3:v1"))||{};}catch{}
+ function save(){try{localStorage.setItem("zeit4m3:v1",JSON.stringify(saved));}catch{}}
+ const views={weltuhr:"Weltuhr",timer:"Stoppuhr & Timer",wecker:"Wecker",kalender:"Kalender"};
+ let mode="weltuhr";
+ function route(){
+  const h=location.hash.slice(1);mode=Object.hasOwn(views,h)?h:"weltuhr";
+  all(".view").forEach(s=>s.hidden=s.id!==mode);
+  all(".top nav a").forEach(a=>a.hash==="#"+mode?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  set("#crumb",views[mode]);document.title=views[mode]+" · Zeit4M3";
+  if(mode==="kalender")calendar();if(mode==="weltuhr")clock();
+ }
+ window.addEventListener("hashchange",()=>{route();window.scrollTo(0,0);});
+ const formats=new Map();
+ function fmt(zone,kind){
+  const k=zone+kind;if(!formats.has(k))formats.set(k,new Intl.DateTimeFormat("de-DE",{
+   ...(zone?{timeZone:zone}:{}),...(kind==="time"?{hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}:
+   kind==="date"?{weekday:"long",day:"numeric",month:"long",year:"numeric"}:{timeZoneName:"shortOffset",hour:"numeric"})
+  }));return formats.get(k);
+ }
+ const cityEntries=Object.entries(cities);cityEntries.sort((a,b)=>a[1].localeCompare(b[1],"de"));
+ let selected=Array.isArray(saved.cities)?[...new Set(saved.cities.filter(z=>Object.hasOwn(cities,z)))]:["Europe/Berlin","America/New_York","Asia/Tokyo"];
+ let display=new Map();
+ function renderCities(){
+  display=new Map();
+  $("#zone").replaceChildren(...cityEntries.filter(([z])=>!selected.includes(z)).map(([z,name])=>new Option(name,z)));
+  $("#zone-form button").disabled=!$("#zone").options.length;
+  const list=$("#zones");list.replaceChildren();
+  selected.forEach(z=>{
+   const card=el("article"),head=el("div","","city-head"),remove=el("button","Entfernen","remove");
+   remove.type="button";remove.setAttribute("aria-label",cities[z]+" entfernen");
+   remove.addEventListener("click",()=>{selected=selected.filter(x=>x!==z);saved.cities=selected;save();renderCities();$("#zone").focus();});
+   head.append(el("h3",cities[z]),remove);
+   const reading=el("p","","digits"),date=el("p","","hint");card.append(head,reading,date);list.append(card);display.set(z,[reading,date]);
+  });clock();
+ }
+ $("#zone-form").addEventListener("submit",e=>{e.preventDefault();const z=$("#zone").value;if(!Object.hasOwn(cities,z)||selected.includes(z))return;selected.push(z);saved.cities=selected;save();renderCities();});
+ set("#local-zone",Intl.DateTimeFormat().resolvedOptions().timeZone||"Gerätezeit");
+ let lastClock=0;
+ function clock(){
+  const n=new Date();lastClock=n.getTime();set("#local-time",fmt("","time").format(n));set("#local-date",fmt("","date").format(n));
+  for(const [z,[t,d]] of display){t.textContent=fmt(z,"time").format(n);d.textContent=fmt(z,"date").format(n)+" · "+fmt(z,"offset").formatToParts(n).find(p=>p.type==="timeZoneName")?.value;}
+ }
+ let ac;
+ function enableAudio(){
+  const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return Promise.resolve(false);
+  try{ac??=new Audio();return ac.resume().then(()=>ac.state==="running",()=>false);}catch{return Promise.resolve(false);}
+ }
+ function tone(){
+  if(!ac||ac.state!=="running")return false;
+  [0,.28,.56,.94,1.22,1.5].forEach((delay,i)=>{
+   const at=ac.currentTime+delay,osc=ac.createOscillator(),gain=ac.createGain();
+   osc.frequency.value=i%3===2?990:740;gain.gain.setValueAtTime(.001,at);gain.gain.exponentialRampToValueAtTime(.14,at+.025);gain.gain.exponentialRampToValueAtTime(.001,at+.195);
+   osc.connect(gain);gain.connect(ac.destination);osc.start(at);osc.stop(at+.205);
+  });return true;
+ }
+ function notice(message){set("#alert-text",message);$("#alert").hidden=false;}
+ $("#dismiss").addEventListener("click",()=>$("#alert").hidden=true);
+ all(".sound").forEach(b=>b.addEventListener("click",()=>enableAudio().then(ok=>{if(!ok||!tone())notice("Der Browser konnte den Ton nicht freigeben.");})));
+ let sw=null,swAccum=0,laps=0,lastLap=0;
+ const elapsed=()=>swAccum+(sw===null?0:performance.now()-sw);
+ function stop(){
+  set("#stop-read",span(elapsed(),true));set("#stop-start",sw===null?swAccum?"Weiter":"Start":"Pause");
+  $("#stop-lap").disabled=sw===null;
+ }
+ $("#stop-start").addEventListener("click",()=>{if(sw!==null){swAccum=elapsed();sw=null;}else sw=performance.now();stop();});
+ $("#stop-reset").addEventListener("click",()=>{sw=null;swAccum=0;laps=0;lastLap=0;$("#laps").replaceChildren();stop();});
+ $("#stop-lap").addEventListener("click",()=>{const t=elapsed(),a=el("li",span(t-lastLap,true)+" · Gesamt "+span(t,true));a.value=++laps;lastLap=t;$("#laps").prepend(a);});
+ let timerEnd=null,remaining=null,alarmEnd=null;
+ function inputMS(){return (Number($("#hours").value)*3600+Number($("#minutes").value)*60+Number($("#seconds").value))*1000;}
+ function timer(){
+  set("#timer-read",span(timerEnd===null?remaining??inputMS():timerEnd-Date.now()));
+  $("#timer-pause").disabled=timerEnd===null&&!(remaining>0);
+  set("#timer-pause",timerEnd===null&&remaining>0?"Fortsetzen":"Pause");
+ }
+ function audioStatus(target,text){set(target,text);enableAudio().then(ok=>{if(!ok&&$(target).textContent===text)set(target,text+" Ton nicht freigegeben.");});}
+ $("#timer-form").addEventListener("submit",e=>{e.preventDefault();const ms=inputMS();if(ms<=0){set("#timer-state","Gib eine Dauer größer als null ein.");return;}
+  timerEnd=Date.now()+ms;remaining=null;timer();audioStatus("#timer-state","Timer läuft.");});
+ $("#timer-pause").addEventListener("click",()=>{
+  if(timerEnd!==null){remaining=Math.max(0,timerEnd-Date.now());timerEnd=null;set("#timer-state","Timer pausiert.");}
+  else if(remaining>0){timerEnd=Date.now()+remaining;remaining=null;audioStatus("#timer-state","Timer läuft.");}timer();
+ });
+ $("#timer-reset").addEventListener("click",()=>{timerEnd=null;remaining=null;set("#timer-state","");timer();});
+ $("#timer-form").addEventListener("input",()=>{if(timerEnd===null&&remaining===null)timer();});
+ $("#alarm-form").addEventListener("submit",e=>{
+  e.preventDefault();const [h,m]=$("#alarm").value.split(":").map(Number);if(!Number.isInteger(h)||!Number.isInteger(m))return;
+  alarmEnd=+nextAlarm(Date.now(),h,m);$("#alarm-off").disabled=false;
+  audioStatus("#alarm-state","Wecker gestellt für "+new Intl.DateTimeFormat("de-DE",{weekday:"long",hour:"2-digit",minute:"2-digit"}).format(alarmEnd)+" Uhr.");
+ });
+ $("#alarm-off").addEventListener("click",()=>{alarmEnd=null;$("#alarm-off").disabled=true;set("#alarm-state","Kein Wecker gestellt.");});
+ function tick(){
+  const n=Date.now();if(mode==="weltuhr"&&Math.floor(n/1000)!==Math.floor(lastClock/1000))clock();
+  if(timerEnd!==null&&n>=timerEnd){timerEnd=null;remaining=0;set("#timer-state","Timer abgelaufen.");notice("Der Timer ist abgelaufen.");tone();}
+  if(alarmEnd!==null&&n>=alarmEnd){alarmEnd=null;$("#alarm-off").disabled=true;set("#alarm-state","Weckzeit erreicht.");notice("Die Weckzeit ist erreicht.");tone();}
+  if(mode==="timer"){if(sw!==null)stop();timer();}
+ }
+ setInterval(tick,55);document.addEventListener("visibilitychange",tick);window.addEventListener("pageshow",tick);
+ let activeDay=key(new Date()),shown=localDay(new Date().getFullYear(),new Date().getMonth(),1),schoolData=null,schoolFailed=false;
+ $("#region").replaceChildren(...Object.entries(regions).map(([z,n])=>new Option(n,z)));
+ $("#region").value=Object.hasOwn(regions,saved.region)?saved.region:"NW";
+ $("#holidays").checked=saved.holidays!==false;$("#school").checked=saved.school!==false;
+ function dayEvents(k,region,map){
+  const h=$("#holidays").checked&&map[k],f=$("#school").checked&&schoolData?(schoolData.states[region]??[]).filter(([a,b])=>k>=a&&k<b).map(r=>r[2]):[];
+  return {h,f};
+ }
+ function calendar(){
+  const y=shown.getFullYear(),m=shown.getMonth(),region=$("#region").value;
+  const grid=$("#days"),forms=new Intl.DateTimeFormat("de-DE",{month:"long",year:"numeric"}),days=new Intl.DateTimeFormat("de-DE",{dateStyle:"full"});
+  set("#month",forms.format(shown));grid.replaceChildren();
+  const map={...holidays(y-1,region),...holidays(y,region),...holidays(y+1,region)};
+  const dayOffset=(shown.getDay()+6)%7,now=key(new Date());
+  for(const n of ["Mo","Di","Mi","Do","Fr","Sa","So"])grid.append(el("span",n,"weekday"));
+  for(let i=0;i<42;i++){
+   const d=localDay(y,m,1-dayOffset+i),k=key(d),events=dayEvents(k,region,map),b=el("button","","day");
+   b.type="button";b.dataset.day=k;b.setAttribute("aria-label",days.format(d)+[events.h,...events.f].filter(Boolean).map(s=>", "+s).join(""));
+   b.setAttribute("aria-pressed",k===activeDay);if(k===now)b.setAttribute("aria-current","date");if(d.getMonth()!==m)b.classList.add("outside");
+   const marks=el("span","","marks");marks.setAttribute("aria-hidden","true");if(events.h)marks.append(el("span","●","h"));if(events.f.length)marks.append(el("span","●","f"));
+   b.append(el("span",String(d.getDate()),"num"),marks);
+   b.addEventListener("click",()=>{activeDay=k;if(d.getMonth()!==m){shown=localDay(d.getFullYear(),d.getMonth(),1);calendar();grid.querySelector('[data-day="'+k+'"]')?.focus();}else{all(".day").forEach(a=>a.setAttribute("aria-pressed",a===b));detail();}});
+   grid.append(b);
+  }
+  function detail(){
+   const [yy,mm,dd]=activeDay.split("-").map(Number),events=dayEvents(activeDay,region,map),out=$("#day-detail");
+   out.replaceChildren(el("strong",days.format(localDay(yy,mm-1,dd))));
+   const lines=[events.h,...events.f].filter(Boolean);
+   if(lines.length){const l=el("ul");lines.forEach(s=>l.append(el("li",s)));out.append(l);}else out.append(el("p","Keine eingeblendeten Termine für diesen Tag.","hint"));
+  }
+  detail();
+  const monthStart=key(shown),monthEnd=key(localDay(y,m+1,1));
+  set("#school-state",!$("#school").checked||!schoolData&&!schoolFailed?"":schoolFailed?"Die Ferienübersicht konnte nicht geladen werden.":monthStart<schoolData.from||monthEnd>schoolData.to?"Für diesen Monat sind hier keine vollständigen Ferientermine hinterlegt. Bitte prüfe den KMK-Ferienkalender.":"Schulferien: KMK-Daten für "+schoolData.schoolYear+".");
+  if(y<2026||y>2035)set("#school-state",$("#school-state").textContent+" Feiertage werden nur für 2026 bis 2035 angezeigt.");
+ }
+ for(const [id,n] of [["#prev",-1],["#next",1]])$(id).addEventListener("click",()=>{shown=localDay(shown.getFullYear(),shown.getMonth()+n,1);activeDay=key(shown);calendar();});
+ $("#today").addEventListener("click",()=>{const d=new Date();activeDay=key(d);shown=localDay(d.getFullYear(),d.getMonth(),1);calendar();});
+ for(const id of ["region","holidays","school"])$("#"+id).addEventListener("change",()=>{saved[id]=id==="region"?$("#"+id).value:$("#"+id).checked;save();calendar();});
+ fetch("ferien.json").then(r=>{if(!r.ok)throw Error();return r.json();}).then(r=>{schoolData=r;if(mode==="kalender")calendar();}).catch(()=>{schoolFailed=true;if(mode==="kalender")calendar();});
+ renderCities();route();stop();timer();
+}
