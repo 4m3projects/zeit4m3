@@ -5,24 +5,50 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: zeit4m3-pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
+    outputs:
+      artifact: ${{ steps.pack.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test app.test.js
+      - id: pack
+        run: |
+          echo "name=github-pages-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+          mkdir public
+          cp index.html style.css app.js ferien.json public/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+          name: ${{ steps.pack.outputs.name }}
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - run: node --test app.test.js
-      - uses: actions/configure-pages@v5
-      - run: mkdir public && cp index.html style.css app.js ferien.json public/
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: public
+      - name: Auf das Veröffentlichungspaket warten
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: ${{ needs.build.outputs.artifact }}
+        run: |
+          for i in {1..12}; do
+            count=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts" -f name="$ARTIFACT" --method GET --jq '.artifacts | map(select(.expired == false)) | length') || count=0
+            if [ "$count" = 1 ]; then exit 0; fi
+            sleep 5
+          done
+          echo "Veröffentlichungspaket nicht eindeutig verfügbar: $ARTIFACT" >&2
+          exit 1
       - id: deploy
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}
