@@ -38,7 +38,13 @@ function stepTime(value,maximum,steps){
  const size=maximum+1;
  return ((base+steps)%size+size)%size;
 }
-if(typeof module!=="undefined")module.exports={regions,easter,holidays,nextAlarm,span,key,stepTime};
+const timeStepPixels=14;
+function timeFlingSteps(velocity){
+ const speed=Math.abs(velocity);
+ if(!Number.isFinite(speed)||speed<.34)return 0;
+ return Math.sign(velocity)*Math.min(11,Math.max(1,Math.round((speed-.34)*150/timeStepPixels)));
+}
+if(typeof module!=="undefined")module.exports={regions,easter,holidays,nextAlarm,span,key,stepTime,timeFlingSteps};
 if(typeof document!=="undefined"){
  const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
  const el=(tag,txt,cls)=>{const a=document.createElement(tag);if(txt)a.textContent=txt;if(cls)a.className=cls;return a;};
@@ -207,25 +213,64 @@ if(typeof document!=="undefined"){
    keys.append(button);
   }
   input.after(keys);
-  let drag=null,ignoreClick=false;
+  let drag=null,ignoreClick=false,glideFrame=null;
+  function cancelGlide(){
+   if(glideFrame!==null)cancelAnimationFrame(glideFrame);
+   glideFrame=null;
+  }
+  for(const event of ["pointerdown","keydown","hashchange","blur","pagehide"]){
+   window.addEventListener(event,cancelGlide,{capture:true});
+  }
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelGlide();});
+  input.form.addEventListener("submit",cancelGlide,{capture:true});
+  input.addEventListener("input",e=>{if(e.isTrusted)cancelGlide();});
+  function rememberPoint(e){
+   const points=drag.points;
+   if(e.timeStamp===points.at(-1).time)points.pop();
+   points.push({y:e.clientY,time:e.timeStamp});
+   while(points.length>2&&e.timeStamp-points[1].time>110)points.shift();
+  }
   input.addEventListener("pointerdown",e=>{
    if(e.pointerType!=="touch"||!e.isPrimary)return;
-   drag={id:e.pointerId,x:e.clientX,y:e.clientY,steps:0};ignoreClick=false;
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,steps:0,movedAt:e.timeStamp,points:[{y:e.clientY,time:e.timeStamp}]};
+   ignoreClick=false;
   });
   input.addEventListener("pointermove",e=>{
    if(!drag||drag.id!==e.pointerId)return;
    const dy=drag.y-e.clientY,dx=e.clientX-drag.x;
    if(!ignoreClick){
     if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>12){drag=null;return;}
-    if(Math.abs(dy)<14)return;
+    if(Math.abs(dy)<timeStepPixels){rememberPoint(e);return;}
     ignoreClick=true;input.setPointerCapture(e.pointerId);
    }
-   const steps=Math.trunc(dy/14);
+   if(e.clientY!==drag.points.at(-1).y)drag.movedAt=e.timeStamp;
+   rememberPoint(e);
+   const steps=Math.trunc(dy/timeStepPixels);
    if(steps!==drag.steps){change(steps-drag.steps);drag.steps=steps;}
   });
-  for(const event of ["pointerup","pointercancel"]){
-   input.addEventListener(event,e=>{if(drag?.id===e.pointerId)drag=null;});
-  }
+  input.addEventListener("pointerup",e=>{
+   if(drag?.id!==e.pointerId)return;
+   const gesture=drag;drag=null;
+   if(!ignoreClick)return;
+   const releasedSteps=Math.trunc((gesture.y-e.clientY)/timeStepPixels);
+   if(releasedSteps!==gesture.steps)change(releasedSteps-gesture.steps);
+   if(e.timeStamp-gesture.movedAt>85||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+   const trail=gesture.points;
+   const base=trail.find(p=>e.timeStamp-p.time<=120&&e.timeStamp-p.time>=18);
+   if(!base)return;
+   const goal=timeFlingSteps((base.y-e.clientY)/(e.timeStamp-base.time));
+   if(!goal)return;
+   const duration=180+Math.abs(goal)*18,start=performance.now();
+   let applied=0;
+   function glide(t){
+    const progress=Math.min(1,Math.max(0,(t-start)/duration));
+    const steps=Math.round(goal*(1-(1-progress)**2));
+    if(steps!==applied){change(steps-applied);applied=steps;}
+    glideFrame=progress<1?requestAnimationFrame(glide):null;
+   }
+   glideFrame=requestAnimationFrame(glide);
+  });
+  input.addEventListener("pointercancel",e=>{if(drag?.id===e.pointerId)drag=null;});
   input.addEventListener("click",e=>{if(ignoreClick&&(e.pointerType==="touch"||e.sourceCapabilities?.firesTouchEvents)){e.preventDefault();ignoreClick=false;}});
   input.addEventListener("blur",()=>{if(input.validity.valid)input.value=pad(Number(input.value));});
   if(input.validity.valid)input.value=pad(Number(input.value));

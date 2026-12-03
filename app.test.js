@@ -41,3 +41,13 @@ test("Zeiteingabe kann unabhängig je Einheit auf- und abwärts umlaufen", () =>
  assert.equal(stepTime("01",23,-3),22);
  assert.equal(stepTime("",59,1),1);
 });
+
+test("Schnelles Wischen läuft in beide Richtungen begrenzt nach", () => {
+ const {timeFlingSteps}=require("./app.js");
+ assert.equal(timeFlingSteps(.25),0);
+ assert.equal(timeFlingSteps(-.25),0);
+ assert.equal(timeFlingSteps(Infinity),0);
+ assert.equal(timeFlingSteps(1),7);
+ assert.equal(timeFlingSteps(-1),-7);
+ assert.equal(timeFlingSteps(6),11);
+});
