@@ -91,7 +91,11 @@
 /* Die feste Werkzeugleiste lässt auch am Seitenende Platz für Inhalte. */
 html{scroll-padding-bottom:var(--utility-size,calc(4rem + env(safe-area-inset-bottom,0px)))}
 body{padding-bottom:var(--utility-size,calc(4rem + env(safe-area-inset-bottom,0px)))}
-.utility-bar{position:fixed;z-index:6;inset:auto 0 0;background:#0d1824;border-top:1px solid var(--line);padding:.38rem max(.7rem,env(safe-area-inset-right,0px)) calc(.38rem + env(safe-area-inset-bottom,0px)) max(.7rem,env(safe-area-inset-left,0px))}
+.utility-dock{position:fixed;z-index:6;inset:auto 0 0}
+.utility-dock .alarm-audio-notice{margin:0 auto .35rem;max-width:min(48rem,calc(100% - max(.7rem,env(safe-area-inset-left,0px)) - max(.7rem,env(safe-area-inset-right,0px))));flex-wrap:wrap;font-size:.88rem}
+.alarm-audio-notice span{flex:1 1 16rem;line-height:1.35}
+.alarm-audio-notice button{margin-left:auto}
+.utility-bar{background:#0d1824;border-top:1px solid var(--line);padding:.38rem max(.7rem,env(safe-area-inset-right,0px)) calc(.38rem + env(safe-area-inset-bottom,0px)) max(.7rem,env(safe-area-inset-left,0px))}
 .utility-inner{display:flex;justify-content:center;align-items:center;gap:.45rem;max-width:1200px;margin:auto}
 .utility-bar :is(.utility-action,.share-trigger){display:inline-flex;align-items:center;justify-content:center;gap:.33rem;min-height:44px;padding:.3rem .66rem;border:1px solid var(--line);border-radius:.58rem;background:var(--tile);color:var(--mint);text-decoration:none;font-size:.88rem;text-align:center;line-height:1.16}
 .utility-bar :is(.utility-action,.share-trigger):hover{background:var(--op)}

@@ -122,14 +122,14 @@ if(typeof document!=="undefined"){
  const set=(sel,s)=>{const a=$(sel);if(a.textContent!==s)a.textContent=s;};
  const offlineCopy=document.documentElement.hasAttribute("data-offline");
  const shareBase=offlineCopy?"https://4m3projects.github.io/zeit4m3/":location.href;
- const utilityBar=$("#utility-bar");
+ const utilityDock=$("#utility-dock");
  $("#offline-copy-note").hidden=!offlineCopy;$("#offline-save").hidden=offlineCopy;
- function fitUtilityBar(){
-  document.documentElement.style.setProperty("--utility-size",Math.ceil(utilityBar.getBoundingClientRect().height)+"px");
+ function fitUtilityDock(){
+  document.documentElement.style.setProperty("--utility-size",Math.ceil(utilityDock.getBoundingClientRect().height)+"px");
  }
- if(typeof ResizeObserver==="function")new ResizeObserver(fitUtilityBar).observe(utilityBar);
- window.addEventListener("resize",fitUtilityBar);
- fitUtilityBar();
+ if(typeof ResizeObserver==="function")new ResizeObserver(fitUtilityDock).observe(utilityDock);
+ window.addEventListener("resize",fitUtilityDock);
+ fitUtilityDock();
  function appData(name,url){
   const embedded=document.getElementById(name);
   if(embedded)return Promise.resolve().then(()=>JSON.parse(embedded.textContent));
@@ -489,6 +489,7 @@ if(typeof document!=="undefined"){
  let needsAlarmAudio=false;
  function syncAlarmUnlock(){
   $("#alarm-audio-notice").hidden=!needsAlarmAudio||!alarms.size;
+  fitUtilityDock();
  }
  function saveAlarms(){
   try{sessionStorage.setItem(alarmSessionKey,JSON.stringify([...alarms.keys()]));}
@@ -506,7 +507,10 @@ if(typeof document!=="undefined"){
   saveAlarms();
  }
  $("#alarm-audio-enable").addEventListener("click",async()=>{
-  if(!await enableAudio())set("#alarm-audio-text","Der Browser hat den Weckton nicht freigegeben. Du kannst es erneut versuchen.");
+  if(!await enableAudio()){
+   set("#alarm-audio-text","Der Browser hat den Weckton nicht freigegeben. Du kannst es erneut versuchen.");
+   fitUtilityDock();
+  }
  });
  const alarmClock=new Intl.DateTimeFormat("de-DE",{hour:"2-digit",minute:"2-digit"});
  const alarmDate=new Intl.DateTimeFormat("de-DE",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
