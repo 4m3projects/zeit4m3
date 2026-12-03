@@ -44,23 +44,13 @@
   },
   "kalender": {
     "title": "Calendar",
-    "intro": "See German public and school holidays, plus optional sunrise, sunset and moon phases.",
+    "intro": "See German public holidays, plus optional sunrise, sunset and moon phases.",
     "steps": [
-      "Choose a German federal state. Turn “Public holidays” and “School holidays” on or off as needed. Select a day to see its details.",
+      "Choose a German federal state. Turn “Public holidays” on or off as needed. Select a day to see its details.",
       "Use the arrow buttons to change month, or “Today” to return to the current date.",
       "Use “Calendar settings” to enable “Moon phases” or “Sunrise and sunset”. Choose a location for sunrise and sunset.",
-      "Choose “Show school holidays” to open the selected state’s dates as a list."
+      "To check school holidays, switch to Deutsch in the language menu."
     ],
-    "note": "Holidays are for Germany and, where applicable, the selected federal state. Individual schools and local rules may differ."
-  },
-  "ferien": {
-    "title": "School holiday list",
-    "intro": "Find school holidays for a German federal state and school year.",
-    "steps": [
-      "Choose a German federal state and a school year. The list updates automatically.",
-      "Choose “Open in calendar” to see a school holiday in the month view.",
-      "Use “Calendar” in the breadcrumb to return to the month view."
-    ],
-    "note": "Dates come from the German education ministers’ conference (KMK). Check with your school for flexible days off and local exceptions."
+    "note": "Public holidays are for Germany and, where applicable, the selected federal state."
   }
 }

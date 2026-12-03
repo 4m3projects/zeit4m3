@@ -200,9 +200,11 @@ test("Sprachwahl und Teilen bewahren Ansicht und Zustand",()=>{
  assert.deepEqual(readShare(language.url(shared,"de").href,"timer"),values);
  assert.equal(new URL(language.url(shared,"de")).search,"");
 });
-test("Englische Hilfe deckt dieselben Ansichten ab und ist offline eingebettet",()=>{
+test("Englische Hilfe deckt alle englischen Ansichten ab und ist offline eingebettet",()=>{
  const de=require("./docs/help/topics.json"),en=require("./docs/help/topics.en.json");
- assert.deepEqual(Object.keys(en),Object.keys(de));
+ assert.deepEqual(Object.keys(en),Object.keys(de).filter(id=>id!=="ferien"));
+ assert.match(en.kalender.intro,/German public holidays/);
+ assert.doesNotMatch(en.kalender.intro,/school holidays/i);
  for(const [id,topic] of Object.entries(en)){
   assert.ok(topic.title&&topic.intro&&topic.steps.length>=3&&topic.note,id);
  }
@@ -210,4 +212,21 @@ test("Englische Hilfe deckt dieselben Ansichten ab und ist offline eingebettet",
  assert.match(html,/id="offline-help-data-en"/);
  assert.match(html,/id="lang-en"[^>]+lang="en"/);
  assert.doesNotMatch(html,/<script[^>]+src=|<link rel="stylesheet"/);
+});
+
+
+test("Englische Ferien-Direktlinks öffnen stattdessen den Kalender; deutsche Links bleiben vollständig",()=>{
+ const {calendarRouteForLocale,makeShareURL}=require("./app.js");
+ const href=makeShareURL("https://example.test/zeit4m3/","ferien",[2026,"NW"]);
+ const hash=new URL(href).hash;
+ assert.match(hash,/#ferien\?s=/);
+ assert.equal(calendarRouteForLocale(hash,false),"#kalender");
+ assert.equal(calendarRouteForLocale("#ferien",false),"#kalender");
+ assert.equal(calendarRouteForLocale(hash,true),hash);
+ assert.equal(calendarRouteForLocale("#timer?s=abc",false),"#timer?s=abc");
+ const html=require("./scripts/build-offline.js").buildOffline();
+ const get=id=>JSON.parse(html.match(new RegExp('<script type="application/json" id="'+id+'">(.*?)<\\/script>',"s"))[1]);
+ assert.equal(get("offline-help-data-en").ferien,undefined);
+ assert.ok(get("offline-help-data").ferien);
+ assert.ok(get("offline-feriendaten")["2026"].states.NW.events.length);
 });

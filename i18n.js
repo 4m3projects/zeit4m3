@@ -80,7 +80,7 @@ const ZeitLanguage=(()=>{
  "Kein Ersatz für den Handywecker.": "Not a replacement for your phone alarm.",
  "Lass die Seite im Vordergrund und das Gerät wach. Bei gesperrtem Bildschirm, geschlossenem Tab oder pausiertem Browser ist der Ton nicht zuverlässig.": "Keep this page in the foreground and your device awake. The sound is unreliable if the screen is locked, the tab is closed or the browser is suspended.",
  "ZEIT4M3 · DEIN KALENDER": "ZEIT4M3 · YOUR CALENDAR",
- "Feiertage und Schulferien nach Bundesland. Ein Klick auf einen Tag zeigt die Details.": "Browse public and school holidays by German federal state. Select a day to see details.",
+ "Feiertage und Schulferien nach Bundesland. Ein Klick auf einen Tag zeigt die Details.": "German public holidays by federal state. Select a day to see its details.",
  "Bundesland": "German federal state",
  "Feiertage": "Public holidays",
  "Schulferien": "School holidays",

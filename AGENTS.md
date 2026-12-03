@@ -17,4 +17,4 @@
 
 ## Sprachen
 
-Deutsch bleibt die Standardsprache, Englisch ist unter `?lang=en` wählbar. Bewahre Ansichts- und Teilen-Fragmente und halte `i18n.js`, `docs/help/topics.en.json` und die Offline-Datei aktuell. Teste beide Sprachen, schmale Displays, geteilte Links und Offline-Nutzung. Kalender- und Ferientermine gelten auch auf Englisch für Deutschland.
+Deutsch bleibt die Standardsprache, Englisch ist unter `?lang=en` wählbar. Bewahre Ansichts- und Teilen-Fragmente und halte `i18n.js`, `docs/help/topics.en.json` und die Offline-Datei aktuell. Teste beide Sprachen, schmale Displays, geteilte Links und Offline-Nutzung. Gesetzliche Feiertage bleiben in der englischen Ansicht sichtbar; deutsche Schulferien und die Ferienübersicht gibt es nur in der deutschen Ansicht. Lade dafür in anderen Sprachen kein Ferienarchiv und ändere keine gespeicherten Ferien-Einstellungen.
