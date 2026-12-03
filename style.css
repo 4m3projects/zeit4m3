@@ -17,3 +17,12 @@
 .time-part input::-webkit-outer-spin-button,.time-part input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .time-keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.22rem}
 .time-keys button{padding:0;min-height:44px;font-size:1.2rem;touch-action:manipulation;user-select:none;-webkit-touch-callout:none}
+.alarm-list{margin-top:.8rem}
+#alarm-list{list-style:none;padding:0;margin:0}
+#alarm-list:empty,#alarm-state:empty{display:none}
+.alarm-entry{display:flex;justify-content:space-between;align-items:center;gap:.45rem .8rem;flex-wrap:wrap;border-top:1px solid var(--line);padding:.65rem 0}
+.alarm-entry:first-child{margin-top:.45rem}
+.alarm-entry p{margin:0}
+.alarm-time,.alarm-count{font-variant-numeric:tabular-nums}
+.alarm-time{font-size:clamp(1.3rem,4vw,1.8rem)}
+.alarm-count{color:var(--mint);font-weight:680}
