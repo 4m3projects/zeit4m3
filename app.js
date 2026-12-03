@@ -260,6 +260,7 @@ if(typeof document!=="undefined"){
   showHelpImages(topic.images);
   set("#help-note",topic.note);
   helpStatus("");
+  $("#help-body").scrollTop=0;
  }
  function loadHelp(){
   if(helpData){showHelpTopic();return;}
