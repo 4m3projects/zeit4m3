@@ -7,3 +7,8 @@
 - Wenn sich Bedienung, Beschriftungen oder Einschränkungen ändern, aktualisiere den dazugehörigen Hilfetext im selben Pull Request. Die Hilfe bleibt im Dialog, auch wenn jemand dort das Thema wechselt.
 - Die Website lädt die Hilfedaten erst beim Öffnen der Hilfe vom eigenen Host; die einzelne Offline-Datei enthält dieselben Texte. Füge keine externen Skripte oder automatisch ladenden Medien hinzu. Verweise auf etwaige spätere Videos bleiben optional und dürfen das Verständnis des Texts nicht voraussetzen.
 - Prüfe bei Änderungen die „?“-Schaltfläche, Themenwechsel, „Schließen“/Escape und mindestens einen direkten Link wie `?hilfe=1#ferien` auf schmalem und breitem Bildschirm. Prüfe auch die Offline-Kopie ohne Netz.
+
+## Gemeinsamer Projektstandard
+
+- Bei neuen 4M3-Repositories und größeren Änderungen den [4M3-Projektstandard](https://github.com/4m3projects/4m3projects.github.io/blob/main/docs/4m3-projektstandard.md) anwenden: Zweck und Sichtbarkeit klären, README und KI-Anweisungen pflegen, Tests dokumentieren und den vereinbarten Veröffentlichungsweg prüfen.
+- Hilfe bei neuen Bedienfunktionen gleich mitliefern und bei Änderungen im selben Pull Request aktualisieren. Nutze aktuelle, lokal gespeicherte Screenshots mit Beispieldaten, wenn sie einen Handgriff klarer machen. Gib Alternativtext und Bildunterschrift an; der Text muss auch ohne Bilder verständlich sein.
