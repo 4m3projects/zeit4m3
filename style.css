@@ -135,3 +135,5 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 :root[data-theme=light] #map-areas path{stroke:#f2f7fb}
 :root[data-theme=light] #map-areas path[data-zone]:hover,:root[data-theme=light] #map-areas path.chosen{stroke:#142c3d}
 :root[data-theme=light] .map-swatch{border-color:#142c3d}
+
+.site-dialog .download-confirm{display:inline-flex;align-items:center;min-height:44px;padding:.4rem .8rem;border:1px solid var(--mint);border-radius:.55rem;color:var(--mint);font-weight:700;text-decoration:none}

@@ -124,6 +124,11 @@ if(typeof document!=="undefined"){
  const shareBase=offlineCopy?"https://4m3projects.github.io/zeit4m3/":location.href;
  const utilityDock=$("#utility-dock");
  $("#offline-copy-note").hidden=!offlineCopy;$("#offline-save").hidden=offlineCopy;
+ const offlineDialog=$("#offline-dialog");
+ if(!offlineCopy){
+  $("#offline-save").addEventListener("click",()=>offlineDialog.showModal());
+  $("#offline-confirm").addEventListener("click",()=>offlineDialog.close());
+ }
  function fitUtilityDock(){
   document.documentElement.style.setProperty("--utility-size",Math.ceil(utilityDock.getBoundingClientRect().height)+"px");
  }
