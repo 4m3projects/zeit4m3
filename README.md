@@ -1,6 +1,6 @@
 # Zeit4M3
 
-Uhr, Weltuhr, Stoppuhr, Timer, Browser-Wecker und Kalender. Statische Website im Stil von Rechner4M3, ohne Konto und ohne Zeitserver. Die Uhr verwendet Gerätezeit und die Zeitzonen des Browsers. Städte, Bundesland und Kalenderfilter bleiben lokal gespeichert. Timer und Stoppuhr sind eigene Ansichten. Die zuletzt eingegebene Timerdauer und Weckzeit bleiben beim Neuladen erhalten. Laufende Alarme, Timer und Stoppuhren werden nicht wieder gestartet. Die Timer-Schnellauswahl trägt nur die Dauer ein und startet nichts automatisch.
+Uhr, Weltuhr, Stoppuhr, Timer, Browser-Wecker und Kalender. Statische Website im Stil von Rechner4M3, ohne Konto und ohne Zeitserver. Die Uhr verwendet Gerätezeit und die Zeitzonen des Browsers. Städte, Bundesland und Kalenderfilter bleiben lokal gespeichert. Timer und Stoppuhr sind eigene Ansichten. Die zuletzt eingegebene Timerdauer und Weckzeit bleiben beim Neuladen erhalten. Gestellte Wecker bleiben nach dem Neuladen im selben Tab erhalten und behalten ihre ursprüngliche Zielzeit. Ein Browser kann nach dem Neuladen einen Tipp zur Tonfreigabe verlangen. Timer und laufende Stoppuhren werden nicht wieder gestartet. Die Timer-Schnellauswahl trägt nur die Dauer ein und startet nichts automatisch.
 
 Der Wecker unterstützt mehrere einmalige Browseralarme mit Restzeit, Datum und einzeln entfernbaren Einträgen. „Jetzt übernehmen“ füllt die Uhrzeit ein, ohne einen Alarm zu stellen. Die Signal-Einstellungen gelten für alle Wecker. Browseralarme sind kein Ersatz für den Systemwecker. Timer und Wecker haben getrennte, lokal gespeicherte Einstellungen für Lautstärke und Signaldauer (einmal kurz oder bis zum Ausschalten). Der Testton spielt immer nur kurz. Ein laufendes Signal lässt sich auch auf einer anderen Ansicht in der Hinweisleiste ausschalten. Der Browser muss die Seite weiterhin ausführen. Absolute Zeitziele vermeiden Zählfehler bei gedrosselten Tabs, garantieren aber keine pünktliche Wiedergabe im Hintergrund.
 
@@ -9,6 +9,12 @@ Zeiteingabe: Zahlen direkt eingeben oder auf Touchscreens nach oben und unten wi
 ## Stoppuhr und Teilen
 
 Ein Zurücksetzen speichert den fertigen Durchlauf lokal mit seinen Runden. Der Verlauf kann separat gelöscht werden. „Teilen“ im Kopf der Seite gibt die gewählte Ansicht und ihren Stand als Link weiter, ohne Serverablage oder Verschlüsselung. Der Link ist auf 2.000 Zeichen begrenzt; längere Stände werden nicht gekürzt. Stoppuhr und Timer werden pausiert angezeigt. Geteilte Weckzeiten sind nur eine Vorschau und klingeln nicht. Ein geteilter Stoppuhr-Stand überschreibt nicht den eigenen gespeicherten Verlauf.
+
+## Zeitzonenkarte
+
+Die beim Aufruf der Weltuhr geladene Karte bietet eine visuelle Auswahl geografischer IANA-Zeitzonen. Die Grenzen sind vereinfacht; sie eignen sich nicht für Grenzentscheidungen einzelner Orte. Die Uhrzeiten und der UTC-Versatz kommen aus dem Browser, einschließlich Sommerzeit.
+
+Daten: [Timezone Boundary Builder 2026f](https://github.com/evansiroky/timezone-boundary-builder/releases/tag/2026f) und [© OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright). Die vereinfachte abgeleitete Datenbank `world-time-zones.json` steht unter [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Mit dem Release-Archiv `timezones.geojson.zip` und installiertem Shapely lässt sie sich über `python scripts/build-zone-map.py <ZIP>` erzeugen.
 
 ## Kalenderdaten
 

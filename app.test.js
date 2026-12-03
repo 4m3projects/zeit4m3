@@ -105,3 +105,25 @@ test("KMK-Archiv deckt sieben Schuljahre und alle Länder ab; 2026/27 stimmt mit
   assert.deepEqual(readShare(makeShareURL(href,view,data),view),data);
  }
 });
+
+test("Karte enthält geografische IANA-Zonen; geteilte Weltuhr akzeptiert sie",()=>{
+ const data=require("./world-time-zones.json"),{validZone,utcOffset,makeShareURL,readShare}=require("./app.js");
+ const zones=new Map(data.zones);
+ assert.equal(data.release,"2026f");
+ assert.equal(zones.size,data.zones.length);
+ assert.ok(zones.size>400);
+ for(const id of ["America/Los_Angeles","Asia/Kathmandu","Pacific/Auckland","Africa/Nairobi","Europe/Berlin"]){
+  assert.ok(validZone(id)&&zones.get(id).startsWith("M"));
+ }
+ assert.equal(validZone("Asia/Fantasia"),false);
+ assert.equal(utcOffset("GMT+5:45"),345);
+ assert.equal(utcOffset("GMT-3:30"),-210);
+ const ids=["Asia/Kathmandu","Africa/Nairobi"];
+ assert.deepEqual(readShare(makeShareURL("https://example.test/zeit/","weltuhr",ids),"weltuhr"),ids);
+});
+
+test("Weckzeiten werden beim Neuladen nicht neu berechnet und verstrichene Zeiten entfernt",()=>{
+ const {pendingAlarmTimes}=require("./app.js");
+ assert.deepEqual(pendingAlarmTimes([200,90,600,200,"700",100],100),[200,600]);
+ assert.deepEqual(pendingAlarmTimes(null,100),[]);
+});

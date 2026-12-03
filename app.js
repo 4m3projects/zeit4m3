@@ -2,6 +2,19 @@
 const sky=typeof module!=="undefined"?require("./calendar-sky.js"):CalendarSky;
 const regions={BW:"Baden-Württemberg",BY:"Bayern",BE:"Berlin",BB:"Brandenburg",HB:"Bremen",HH:"Hamburg",HE:"Hessen",MV:"Mecklenburg-Vorpommern",NI:"Niedersachsen",NW:"Nordrhein-Westfalen",RP:"Rheinland-Pfalz",SL:"Saarland",SN:"Sachsen",ST:"Sachsen-Anhalt",SH:"Schleswig-Holstein",TH:"Thüringen"};
 const cities={"Europe/Berlin":"Berlin","Europe/London":"London","Europe/Paris":"Paris","Europe/Istanbul":"Istanbul","Europe/Zurich":"Zürich","Europe/Vienna":"Wien","America/New_York":"New York","America/Los_Angeles":"Los Angeles","America/Sao_Paulo":"São Paulo","Africa/Johannesburg":"Johannesburg","Asia/Dubai":"Dubai","Asia/Kolkata":"Neu-Delhi","Asia/Singapore":"Singapur","Asia/Tokyo":"Tokio","Asia/Seoul":"Seoul","Australia/Sydney":"Sydney","Pacific/Auckland":"Auckland","UTC":"UTC"};
+const testedZones=new Map();
+function validZone(z){
+ if(typeof z!=="string"||z.length>65||z!=="UTC"&&!/^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+){1,2}$/.test(z))return false;
+ if(testedZones.has(z))return testedZones.get(z);
+ let ok=false;try{new Intl.DateTimeFormat("de-DE",{timeZone:z});ok=true;}catch{}
+ if(testedZones.size>=600)testedZones.clear();
+ testedZones.set(z,ok);return ok;
+}
+const zoneName=z=>cities[z]??z.split("/").at(-1).replaceAll("_"," ");
+function utcOffset(label){
+ const m=/^GMT([+−-])(\d{1,2})(?::(\d{2}))?$/.exec(label);
+ return m?(m[1]==="+"?1:-1)*(Number(m[2])*60+Number(m[3]??0)):0;
+}
 const pad=n=>String(n).padStart(2,"0");
 const key=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const localDay=(y,m,d)=>new Date(y,m,d,12);
@@ -34,6 +47,11 @@ function nextAlarm(now,hh,mm){
  if(d<=now){d.setDate(d.getDate()+1);d.setHours(hh,mm,0,0);}
  return d;
 }
+const alarmSessionKey="zeit4m3:alarms:v1";
+function pendingAlarmTimes(values,now){
+ if(!Array.isArray(values))return [];
+ return [...new Set(values.filter(t=>Number.isSafeInteger(t)&&t>now&&t<=now+172800000))].sort((a,b)=>a-b);
+}
 function stepTime(value,maximum,steps){
  const n=Number(value), base=Number.isFinite(n)?Math.min(maximum,Math.max(0,Math.trunc(n))):0;
  const size=maximum+1;
@@ -55,7 +73,7 @@ function validRun(r){
  return r[2].every((t,i)=>safeInt(t,i?r[2][i-1]:0,r[1]));
 }
 function validShare(view,v){
- if(view==="weltuhr")return Array.isArray(v)&&v.length<=Object.keys(cities).length&&v.every(z=>typeof z==="string"&&Object.hasOwn(cities,z))&&new Set(v).size===v.length;
+ if(view==="weltuhr")return Array.isArray(v)&&v.length<=450&&v.every(validZone)&&new Set(v).size===v.length;
  if(view==="stoppuhr")return exactArray(v,3)&&validRun([0,v[0],v[1]])&&Array.isArray(v[2])&&v[2].every(validRun);
  if(view==="timer")return exactArray(v,4)&&safeInt(v[0],0,86399)&&(v[1]===null||safeInt(v[1],0,86399000))&&safeInt(v[2],0,100)&&typeof v[3]==="boolean";
  if(view==="wecker")return exactArray(v,5)&&safeInt(v[0],0,23)&&safeInt(v[1],0,59)&&safeInt(v[2],0,100)&&typeof v[3]==="boolean"&&Array.isArray(v[4])&&v[4].every(a=>exactArray(a,2)&&timeStamp(a[0])&&safeInt(a[1],0,100000));
@@ -82,7 +100,7 @@ function readShare(href,view){
   return exactArray(v,2)&&v[0]===1&&validShare(view,v[1])?v[1]:null;
  }catch{return null;}
 }
-if(typeof module!=="undefined")module.exports={regions,easter,holidays,nextAlarm,span,key,stepTime,timeFlingSteps,makeShareURL,readShare};
+if(typeof module!=="undefined")module.exports={regions,easter,holidays,nextAlarm,span,key,stepTime,timeFlingSteps,makeShareURL,readShare,pendingAlarmTimes,validZone,utcOffset};
 if(typeof document!=="undefined"){
  const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
  const el=(tag,txt,cls)=>{const a=document.createElement(tag);if(txt)a.textContent=txt;if(cls)a.className=cls;return a;};
@@ -102,7 +120,7 @@ if(typeof document!=="undefined"){
   $("#crumb-calendar-parent").hidden=mode!=="ferien";
   set("#crumb",views[mode]);document.title=views[mode]+" · Zeit4M3";
   showShareNote();
-  if(mode==="kalender")calendar();if(mode==="ferien")renderFerien();if(mode==="weltuhr")clock();if(mode==="stoppuhr")stop();if(mode==="timer")timer();if(mode==="wecker")updateAlarms(Date.now());
+  if(mode==="kalender")calendar();if(mode==="ferien")renderFerien();if(mode==="weltuhr"){clock();loadZoneMap();}if(mode==="stoppuhr")stop();if(mode==="timer")timer();if(mode==="wecker")updateAlarms(Date.now());
  }
  window.addEventListener("hashchange",()=>{importShare();route();window.scrollTo(0,0);});
  const formats=new Map();
@@ -112,34 +130,113 @@ if(typeof document!=="undefined"){
    kind==="date"?{weekday:"long",day:"numeric",month:"long",year:"numeric"}:{timeZoneName:"shortOffset",hour:"numeric"})
   }));return formats.get(k);
  }
- const cityEntries=Object.entries(cities);cityEntries.sort((a,b)=>a[1].localeCompare(b[1],"de"));
- let selected=Array.isArray(saved.cities)?[...new Set(saved.cities.filter(z=>Object.hasOwn(cities,z)))]:["Europe/Berlin","America/New_York","Asia/Tokyo"];
+ const mapZones=new Map();
+ let selected=Array.isArray(saved.cities)?[...new Set(saved.cities.filter(validZone))]:["Europe/Berlin","America/New_York","Asia/Tokyo"];
  let display=new Map();
  function renderCities(){
   display=new Map();
-  $("#zone").replaceChildren(...cityEntries.filter(([z])=>!selected.includes(z)).map(([z,name])=>new Option(name,z)));
+  const picker=$("#zone"),oldValue=picker.value;
+  const sort=(a,b)=>zoneName(a).localeCompare(zoneName(b),"de");
+  const groups=[["Häufig gewählt",Object.keys(cities)],["Weitere Zeitzonen",[...mapZones.keys()].filter(z=>!Object.hasOwn(cities,z))]];
+  picker.replaceChildren();
+  for(const [name,zones] of groups){
+   const options=zones.filter(z=>!selected.includes(z)).sort(sort).map(z=>new Option(zoneName(z),z));
+   if(options.length){const g=document.createElement("optgroup");g.label=name;g.append(...options);picker.append(g);}
+  }
+  if(Array.from(picker.options).some(o=>o.value===oldValue))picker.value=oldValue;
   $("#zone-form button").disabled=!$("#zone").options.length;
   const list=$("#zones");list.replaceChildren();
   selected.forEach(z=>{
    const card=el("article"),head=el("div","","city-head"),remove=el("button","Entfernen","remove");
-   remove.type="button";remove.setAttribute("aria-label",cities[z]+" entfernen");
+   remove.type="button";remove.setAttribute("aria-label",zoneName(z)+" entfernen");
    remove.addEventListener("click",()=>{selected=selected.filter(x=>x!==z);saved.cities=selected;save();renderCities();$("#zone").focus();});
-   head.append(el("h3",cities[z]),remove);
+   head.append(el("h3",zoneName(z)),remove);
    const reading=el("p","","digits"),date=el("p","","hint");card.append(head,reading,date);list.append(card);display.set(z,[reading,date]);
-  });clock();
+  });clock();syncMapSelection();
  }
- $("#zone-form").addEventListener("submit",e=>{e.preventDefault();const z=$("#zone").value;if(!Object.hasOwn(cities,z)||selected.includes(z))return;selected.push(z);saved.cities=selected;save();renderCities();});
+ function addZone(z){
+  if(!validZone(z)||selected.includes(z))return;
+  selected.push(z);saved.cities=selected;save();renderCities();
+ }
+ $("#zone-form").addEventListener("submit",e=>{e.preventDefault();addZone($("#zone").value);});
+ let mapState="new",mapZone=null,mapZoom=1,mapColorMinute=-1;
+ const mapFrame=$("#map-frame"),zoneSvg=$("#zone-map"),ns="http://www.w3.org/2000/svg";
+ function loadZoneMap(){
+  if(mapState!=="new")return;
+  mapState="loading";
+  fetch("world-time-zones.json?v=2026f").then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{
+   const frag=document.createDocumentFragment();
+   for(const [z,d] of data.zones){
+    const path=document.createElementNS(ns,"path");path.setAttribute("d",d);
+    path.setAttribute("fill-rule","evenodd");
+    if(validZone(z)){
+     path.dataset.zone=z;mapZones.set(z,path);
+     const title=document.createElementNS(ns,"title");title.textContent=zoneName(z)+" · "+z;path.append(title);
+    }
+    frag.append(path);
+   }
+   $("#map-areas").append(frag);mapState="loaded";$("#map-status").hidden=true;
+   $("#map-in").disabled=false;
+   renderCities();
+  }).catch(()=>{mapState="failed";set("#map-status","Die Karte konnte nicht geladen werden. Die Städteauswahl funktioniert weiterhin.");});
+ }
+ function syncMapSelection(){
+  if(!mapZone)return;
+  $("#map-preview").hidden=false;
+  set("#map-zone-name",zoneName(mapZone));
+  const added=selected.includes(mapZone);
+  $("#map-add").disabled=added;
+  set("#map-add",added?"Schon hinzugefügt":"Zur Weltuhr hinzufügen");
+ }
+ function showMapTime(now){
+  if(mapZone){
+   set("#map-zone-time",fmt(mapZone,"time").format(now));
+   set("#map-zone-offset",clockOffset(mapZone,now).replace(/^GMT/,"UTC")+" · "+mapZone);
+  }
+  if(mapState!=="loaded"||Math.floor(+now/60000)===mapColorMinute)return;
+  mapColorMinute=Math.floor(+now/60000);
+  for(const [z,path] of mapZones){
+   const n=utcOffset(clockOffset(z,now));
+   const hue=n===0?161:n<0?235-(Math.abs(n)/720)*48:94-(n/840)*63;
+   const light=n===0?51:45+(Math.floor(Math.abs(n)/60)%3)*6;
+   path.style.fill="hsl("+hue+" 58% "+light+"%)";
+  }
+ }
+ function clockOffset(z,now){return fmt(z,"offset").formatToParts(now).find(p=>p.type==="timeZoneName")?.value??"GMT";}
+ zoneSvg.addEventListener("click",e=>{
+  const z=e.target.closest("[data-zone]")?.dataset.zone;
+  if(!z||!mapZones.has(z))return;
+  if(mapZone)mapZones.get(mapZone)?.classList.remove("chosen");
+  mapZone=z;mapZones.get(z).classList.add("chosen");syncMapSelection();showMapTime(new Date());
+ });
+ $("#map-add").addEventListener("click",()=>{if(mapZone)addZone(mapZone);});
+ function zoomMap(n){
+  const centerX=(mapFrame.scrollLeft+mapFrame.clientWidth/2)/mapFrame.scrollWidth;
+  const centerY=(mapFrame.scrollTop+mapFrame.clientHeight/2)/mapFrame.scrollHeight;
+  mapZoom=Math.max(1,Math.min(4,n));zoneSvg.style.width=(100*mapZoom)+"%";
+  mapFrame.scrollLeft=mapZoom===1?0:centerX*mapFrame.scrollWidth-mapFrame.clientWidth/2;
+  mapFrame.scrollTop=mapZoom===1?0:centerY*mapFrame.scrollHeight-mapFrame.clientHeight/2;
+  $("#map-out").disabled=$("#map-reset").disabled=mapZoom===1;$("#map-in").disabled=mapZoom===4;
+ }
+ $("#map-out").addEventListener("click",()=>zoomMap(mapZoom-1));
+ $("#map-in").addEventListener("click",()=>zoomMap(mapZoom+1));
+ $("#map-reset").addEventListener("click",()=>zoomMap(1));
  set("#local-zone",Intl.DateTimeFormat().resolvedOptions().timeZone||"Gerätezeit");
  let lastClock=0;
  function clock(){
   const n=new Date();lastClock=n.getTime();set("#local-time",fmt("","time").format(n));set("#local-date",fmt("","date").format(n));
-  for(const [z,[t,d]] of display){t.textContent=fmt(z,"time").format(n);d.textContent=fmt(z,"date").format(n)+" · "+fmt(z,"offset").formatToParts(n).find(p=>p.type==="timeZoneName")?.value;}
+  for(const [z,[t,d]] of display){t.textContent=fmt(z,"time").format(n);d.textContent=fmt(z,"date").format(n)+" · "+clockOffset(z,n).replace(/^GMT/,"UTC");}
+  showMapTime(n);
  }
  let ac,signalBuffer,preview=null,previewVersion=0;
  const signals={timer:{},alarm:{}};
  function enableAudio(){
   const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return Promise.resolve(false);
-  try{ac??=new Audio();return ac.resume().then(()=>ac.state==="running",()=>false);}catch{return Promise.resolve(false);}
+  try{ac??=new Audio();return ac.resume().then(()=>{
+   const ready=ac.state==="running";
+   if(ready){needsAlarmAudio=false;syncAlarmUnlock();}
+   return ready;
+  },()=>false);}catch{return Promise.resolve(false);}
  }
  function ringBuffer(){
   if(signalBuffer)return signalBuffer;
@@ -263,6 +360,28 @@ if(typeof document!=="undefined"){
  let timerEnd=null,remaining=null;
  let sharedAlarms=[];
  const alarms=new Map();
+ let needsAlarmAudio=false;
+ function syncAlarmUnlock(){
+  $("#alarm-audio-notice").hidden=!needsAlarmAudio||!alarms.size;
+ }
+ function saveAlarms(){
+  try{sessionStorage.setItem(alarmSessionKey,JSON.stringify([...alarms.keys()]));}
+  catch{return false;}
+  return true;
+ }
+ function restoreAlarms(){
+  const now=Date.now();
+  let restored=[];try{restored=pendingAlarmTimes(JSON.parse(sessionStorage.getItem(alarmSessionKey)),now);}catch{}
+  for(const time of restored)addAlarm(time,now);
+  if(restored.length){
+   needsAlarmAudio=true;syncAlarmUnlock();
+   set("#alarm-state",restored.length===1?"1 Wecker läuft weiter.":restored.length+" Wecker laufen weiter.");
+  }
+  saveAlarms();
+ }
+ $("#alarm-audio-enable").addEventListener("click",async()=>{
+  if(!await enableAudio())set("#alarm-audio-text","Der Browser hat den Weckton nicht freigegeben. Du kannst es erneut versuchen.");
+ });
  const alarmClock=new Intl.DateTimeFormat("de-DE",{hour:"2-digit",minute:"2-digit"});
  const alarmDate=new Intl.DateTimeFormat("de-DE",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
  const durationFields=["hours","minutes","seconds"].map(id=>$("#"+id)),preset=$("#timer-preset");
@@ -421,7 +540,7 @@ if(typeof document!=="undefined"){
   remove.type="button";remove.setAttribute("aria-label","Wecker um "+alarmClock.format(target)+" Uhr entfernen");
   remove.addEventListener("click",()=>{
    const sibling=row.nextElementSibling?.querySelector("button")||row.previousElementSibling?.querySelector("button");
-   alarms.delete(target);row.remove();$("#alarm-empty").hidden=alarms.size>0;
+   alarms.delete(target);row.remove();$("#alarm-empty").hidden=alarms.size>0;saveAlarms();syncAlarmUnlock();
    set("#alarm-state","Wecker um "+alarmClock.format(target)+" Uhr entfernt.");
    (sibling||$("#alarm-list-heading")).focus();
   });
@@ -462,7 +581,7 @@ if(typeof document!=="undefined"){
   const existing=alarms.get(target);
   if(existing){set("#alarm-state","Für "+alarmClock.format(target)+" Uhr ist schon ein Wecker gestellt.");revealAlarm(existing.row);return;}
   rememberAlarm();stopPreview();const row=addAlarm(target,now);
-  audioStatus("#alarm-state","Wecker für "+alarmClock.format(target)+" Uhr hinzugefügt.");
+  audioStatus("#alarm-state","Wecker für "+alarmClock.format(target)+" Uhr hinzugefügt."+(saveAlarms()?"":" Dieser Browser speichert ihn nicht beim Neuladen."));
   revealAlarm(row);
  });
  let lastAlarmSecond=-1;
@@ -472,7 +591,7 @@ if(typeof document!=="undefined"){
   const due=[...alarms.keys()].filter(t=>t<=n).sort((a,b)=>a-b);
   if(due.length){
    for(const target of due){alarms.get(target).row.remove();alarms.delete(target);}
-   $("#alarm-empty").hidden=alarms.size>0;
+   $("#alarm-empty").hidden=alarms.size>0;saveAlarms();syncAlarmUnlock();
    const message=(due.length===1?"Weckzeit erreicht: ":"Weckzeiten erreicht: ")+due.map(t=>alarmClock.format(t)+" Uhr").join(", ")+".";
    set("#alarm-state",message);signalEnded("alarm",message);
   }
@@ -720,5 +839,5 @@ if(typeof document!=="undefined"){
   ferienSelect.disabled=false;
   if(mode==="kalender")calendar();if(mode==="ferien")renderFerien();
  }).catch(()=>{schoolFailed=true;if(mode==="kalender")calendar();if(mode==="ferien")renderFerien();});
- renderCities();renderStopHistory();importShare();route();stop();timer();
+ renderCities();renderStopHistory();restoreAlarms();importShare();route();stop();timer();
 }
