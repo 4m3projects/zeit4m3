@@ -12,7 +12,7 @@ Ein Zurücksetzen speichert den fertigen Durchlauf lokal mit seinen Runden. Übe
 
 ## Zeitzonenkarte
 
-Die beim Aufruf der Weltuhr geladene Karte bietet eine visuelle Auswahl geografischer IANA-Zeitzonen. Die Grenzen sind vereinfacht; sie eignen sich nicht für Grenzentscheidungen einzelner Orte. Die Uhrzeiten und der UTC-Versatz kommen aus dem Browser, einschließlich Sommerzeit.
+Die beim Aufruf der Weltuhr geladene Karte bietet eine visuelle Auswahl geografischer IANA-Zeitzonen. Die Grenzen sind vereinfacht; sie eignen sich nicht für Grenzentscheidungen einzelner Orte. Die Uhrzeiten und der UTC-Versatz kommen aus dem Browser, einschließlich Sommerzeit. Ein UTC-Abstand in der Legende hebt alle momentan passenden Regionen hervor. Auf Touchscreens lässt sich die Karte mit zwei Fingern vergrößern.
 
 Daten: [Timezone Boundary Builder 2026f](https://github.com/evansiroky/timezone-boundary-builder/releases/tag/2026f) und [© OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright). Die vereinfachte abgeleitete Datenbank `world-time-zones.json` steht unter [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Mit dem Release-Archiv `timezones.geojson.zip` und installiertem Shapely lässt sie sich über `python scripts/build-zone-map.py <ZIP>` erzeugen.
 

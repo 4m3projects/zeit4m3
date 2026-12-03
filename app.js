@@ -15,6 +15,15 @@ function utcOffset(label){
  const m=/^GMT([+−-])(\d{1,2})(?::(\d{2}))?$/.exec(label);
  return m?(m[1]==="+"?1:-1)*(Number(m[2])*60+Number(m[3]??0)):0;
 }
+function utcLabel(minutes){
+ const n=Math.abs(minutes);
+ return minutes===0?"UTC±00:00":"UTC"+(minutes<0?"−":"+")+pad(Math.floor(n/60))+":"+pad(n%60);
+}
+function zoneColor(n){
+ const hue=n===0?161:n<0?235-(Math.abs(n)/720)*48:94-(n/840)*63;
+ const light=n===0?51:45+(Math.floor(Math.abs(n)/60)%3)*6;
+ return "hsl("+hue+" 58% "+light+"%)";
+}
 const pad=n=>String(n).padStart(2,"0");
 const key=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const localDay=(y,m,d)=>new Date(y,m,d,12);
@@ -106,7 +115,7 @@ function readShare(href,view){
   return exactArray(v,2)&&v[0]===1&&validShare(view,v[1])?v[1]:null;
  }catch{return null;}
 }
-if(typeof module!=="undefined")module.exports={regions,easter,holidays,nextAlarm,span,key,stepTime,timeFlingSteps,makeShareURL,readShare,pendingAlarmTimes,validZone,utcOffset};
+if(typeof module!=="undefined")module.exports={regions,easter,holidays,nextAlarm,span,key,stepTime,timeFlingSteps,makeShareURL,readShare,pendingAlarmTimes,validZone,utcOffset,utcLabel};
 if(typeof document!=="undefined"){
  const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
  const el=(tag,txt,cls)=>{const a=document.createElement(tag);if(txt)a.textContent=txt;if(cls)a.className=cls;return a;};
@@ -165,7 +174,9 @@ if(typeof document!=="undefined"){
   selected.push(z);saved.cities=selected;save();renderCities();
  }
  $("#zone-form").addEventListener("submit",e=>{e.preventDefault();addZone($("#zone").value);});
- let mapState="new",mapZone=null,mapZoom=1,mapColorMinute=-1;
+ let mapState="new",mapZone=null,mapZoom=1,mapColorMinute=-1,pinch=null,skipTapUntil=0;
+ let mapOffset=null,legendSignature="",mapRegionsSignature="";
+ const zoneOffsets=new Map(),offsetButtons=new Map();
  const mapFrame=$("#map-frame"),zoneSvg=$("#zone-map"),ns="http://www.w3.org/2000/svg";
  function loadZoneMap(){
   if(mapState!=="new")return;
@@ -194,36 +205,100 @@ if(typeof document!=="undefined"){
   $("#map-add").disabled=added;
   set("#map-add",added?"Schon hinzugefügt":"Zur Weltuhr hinzufügen");
  }
+ function filterMap(){
+  const matching=[];
+  for(const [z,path] of mapZones){
+   const match=mapOffset===null||zoneOffsets.get(z)===mapOffset;
+   path.classList.toggle("offset-muted",!match);
+   if(match&&mapOffset!==null)matching.push(z);
+  }
+  for(const [n,b] of offsetButtons)b.setAttribute("aria-pressed",String(n===mapOffset));
+  const picker=$("#map-offset-zones"),key=matching.join(",");
+  $("#map-offset-zones-label").hidden=mapOffset===null;
+  if(key!==mapRegionsSignature){
+   mapRegionsSignature=key;
+   picker.replaceChildren(new Option("Region auswählen …",""),...matching.sort((a,b)=>zoneName(a).localeCompare(zoneName(b),"de")).map(z=>new Option(zoneName(z),z)));
+  }
+  picker.value=matching.includes(mapZone)?mapZone:"";
+  set("#map-offset-status",mapOffset===null?"Alle Zeitzonen sind sichtbar."
+   :utcLabel(mapOffset)+" · "+matching.length+(matching.length===1?" Region hervorgehoben.":" Regionen hervorgehoben."));
+ }
+ function renderOffsetLegend(){
+  const values=[...new Set(zoneOffsets.values())].sort((a,b)=>a-b),signature=values.join(",");
+  if(signature!==legendSignature){
+   if(mapOffset!==null&&!values.includes(mapOffset))mapOffset=null;
+   legendSignature=signature;offsetButtons.clear();
+   const panel=$("#map-offsets");panel.replaceChildren();
+   for(const n of [null,...values]){
+    const b=el("button",n===null?"Alle":utcLabel(n),"map-offset");
+    b.type="button";
+    if(n!==null){const swatch=el("span","","map-swatch");swatch.style.backgroundColor=zoneColor(n);swatch.setAttribute("aria-hidden","true");b.prepend(swatch);}
+    b.addEventListener("click",()=>{mapOffset=mapOffset===n?null:n;filterMap();});
+    panel.append(b);offsetButtons.set(n,b);
+   }
+   $("#map-legend").hidden=false;
+  }
+  filterMap();
+ }
  function showMapTime(now){
   if(mapZone){
    set("#map-zone-time",fmt(mapZone,"time").format(now));
-   set("#map-zone-offset",clockOffset(mapZone,now).replace(/^GMT/,"UTC")+" · "+mapZone);
+   set("#map-zone-offset",utcLabel(utcOffset(clockOffset(mapZone,now)))+" · "+mapZone);
   }
   if(mapState!=="loaded"||Math.floor(+now/60000)===mapColorMinute)return;
   mapColorMinute=Math.floor(+now/60000);
   for(const [z,path] of mapZones){
    const n=utcOffset(clockOffset(z,now));
-   const hue=n===0?161:n<0?235-(Math.abs(n)/720)*48:94-(n/840)*63;
-   const light=n===0?51:45+(Math.floor(Math.abs(n)/60)%3)*6;
-   path.style.fill="hsl("+hue+" 58% "+light+"%)";
+   zoneOffsets.set(z,n);path.style.fill=zoneColor(n);
   }
+  renderOffsetLegend();
  }
  function clockOffset(z,now){return fmt(z,"offset").formatToParts(now).find(p=>p.type==="timeZoneName")?.value??"GMT";}
- zoneSvg.addEventListener("click",e=>{
-  const z=e.target.closest("[data-zone]")?.dataset.zone;
+ function chooseMapZone(z){
   if(!z||!mapZones.has(z))return;
   if(mapZone)mapZones.get(mapZone)?.classList.remove("chosen");
-  mapZone=z;mapZones.get(z).classList.add("chosen");syncMapSelection();showMapTime(new Date());
+  mapZone=z;mapZones.get(z).classList.add("chosen");
+  if(mapOffset!==null)$("#map-offset-zones").value=zoneOffsets.get(z)===mapOffset?z:"";
+  syncMapSelection();showMapTime(new Date());
+ }
+ zoneSvg.addEventListener("click",e=>{
+  if(performance.now()>=skipTapUntil)chooseMapZone(e.target.closest("[data-zone]")?.dataset.zone);
  });
+ $("#map-offset-zones").addEventListener("change",e=>chooseMapZone(e.target.value));
  $("#map-add").addEventListener("click",()=>{if(mapZone)addZone(mapZone);});
- function zoomMap(n){
-  const centerX=(mapFrame.scrollLeft+mapFrame.clientWidth/2)/mapFrame.scrollWidth;
-  const centerY=(mapFrame.scrollTop+mapFrame.clientHeight/2)/mapFrame.scrollHeight;
+ function zoomMap(n,anchor){
+  const centerX=anchor?.x??mapFrame.clientWidth/2,centerY=anchor?.y??mapFrame.clientHeight/2;
+  const coordinateX=anchor?.u??(mapFrame.scrollLeft+centerX)/mapFrame.scrollWidth;
+  const coordinateY=anchor?.v??(mapFrame.scrollTop+centerY)/mapFrame.scrollHeight;
   mapZoom=Math.max(1,Math.min(4,n));zoneSvg.style.width=(100*mapZoom)+"%";
-  mapFrame.scrollLeft=mapZoom===1?0:centerX*mapFrame.scrollWidth-mapFrame.clientWidth/2;
-  mapFrame.scrollTop=mapZoom===1?0:centerY*mapFrame.scrollHeight-mapFrame.clientHeight/2;
+  mapFrame.scrollLeft=mapZoom===1?0:coordinateX*mapFrame.scrollWidth-centerX;
+  mapFrame.scrollTop=mapZoom===1?0:coordinateY*mapFrame.scrollHeight-centerY;
   $("#map-out").disabled=$("#map-reset").disabled=mapZoom===1;$("#map-in").disabled=mapZoom===4;
  }
+ function pinchPoint(touches){
+  const a=touches[0],b=touches[1],rect=mapFrame.getBoundingClientRect();
+  return {x:(a.clientX+b.clientX)/2-rect.left-mapFrame.clientLeft,
+          y:(a.clientY+b.clientY)/2-rect.top-mapFrame.clientTop,
+          distance:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)};
+ }
+ mapFrame.addEventListener("touchstart",e=>{
+  if(e.touches.length!==2||mapState!=="loaded")return;
+  const p=pinchPoint(e.touches);
+  if(p.distance<1)return;
+  if(e.cancelable)e.preventDefault();
+  pinch={distance:p.distance,zoom:mapZoom,
+         u:(mapFrame.scrollLeft+p.x)/mapFrame.scrollWidth,
+         v:(mapFrame.scrollTop+p.y)/mapFrame.scrollHeight};
+ },{passive:false});
+ mapFrame.addEventListener("touchmove",e=>{
+  if(!pinch||e.touches.length!==2)return;
+  if(e.cancelable)e.preventDefault();
+  const p=pinchPoint(e.touches);
+  zoomMap(pinch.zoom*p.distance/pinch.distance,{x:p.x,y:p.y,u:pinch.u,v:pinch.v});
+ },{passive:false});
+ for(const type of ["touchend","touchcancel"])mapFrame.addEventListener(type,()=>{
+  if(pinch){pinch=null;skipTapUntil=performance.now()+300;}
+ });
  $("#map-out").addEventListener("click",()=>zoomMap(mapZoom-1));
  $("#map-in").addEventListener("click",()=>zoomMap(mapZoom+1));
  $("#map-reset").addEventListener("click",()=>zoomMap(1));

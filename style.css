@@ -78,3 +78,12 @@
 .stop-label-editor label{flex:1 1 11rem;min-width:0}
 #stop-history-list summary .run-label:not([hidden]){display:block;color:var(--mint)}
 #share-label-option label{display:flex;align-items:center;gap:.35rem}
+.map-frame{touch-action:pan-x pan-y}
+#map-areas path.offset-muted:not(.chosen):not(:hover){opacity:.22}
+.map-legend{margin:.65rem 0}
+.map-legend h3{margin:.3rem 0;font-size:1rem}
+#map-offsets{display:flex;flex-wrap:wrap;gap:.3rem;max-block-size:9.75rem;overflow:auto;padding:.22rem}
+.map-offset{display:inline-flex;align-items:center;gap:.34rem;min-height:36px;font-size:.81rem;padding:.28rem .45rem}
+.map-offset[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
+.map-swatch{display:inline-block;width:.72rem;height:.72rem;border-radius:50%;border:1px solid #fff9}
+#map-offset-zones-label{display:grid;gap:.22rem;width:max-content;max-width:100%;margin:.5rem 0;color:var(--muted)}
