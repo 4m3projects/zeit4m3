@@ -51,3 +51,7 @@
 .ferien-item{display:flex;justify-content:space-between;align-items:center;gap:.45rem 1rem;flex-wrap:wrap;border-top:1px solid var(--line);padding:.55rem 0}
 .ferien-item p{margin:.12rem 0 0}
 .ferien-open{display:inline-flex;align-items:center;min-height:44px;padding:.3rem .6rem;border:1px solid var(--line);border-radius:.5rem;font-size:.87rem}
+.crumb-parent{display:inline-flex;align-items:center;gap:.5rem}
+#show-holidays{margin-inline-start:auto}
+@media(max-width:520px){#show-holidays{margin-inline-start:0}}
+.crumb-parent a{padding:.1rem .15rem}

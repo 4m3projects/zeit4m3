@@ -94,7 +94,12 @@ if(typeof document!=="undefined"){
  function route(){
   const h=location.hash.slice(1).split("?")[0];mode=Object.hasOwn(views,h)?h:"weltuhr";
   all(".view").forEach(s=>s.hidden=s.id!==mode);
-  all(".top nav a").forEach(a=>a.hash==="#"+mode?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  all(".top nav a").forEach(a=>{
+   if(a.hash==="#"+mode)a.setAttribute("aria-current","page");
+   else if(mode==="ferien"&&a.hash==="#kalender")a.setAttribute("aria-current","location");
+   else a.removeAttribute("aria-current");
+  });
+  $("#crumb-calendar-parent").hidden=mode!=="ferien";
   set("#crumb",views[mode]);document.title=views[mode]+" · Zeit4M3";
   showShareNote();
   if(mode==="kalender")calendar();if(mode==="ferien")renderFerien();if(mode==="weltuhr")clock();if(mode==="stoppuhr")stop();if(mode==="timer")timer();if(mode==="wecker")updateAlarms(Date.now());
@@ -463,7 +468,7 @@ if(typeof document!=="undefined"){
  }
  setInterval(tick,55);document.addEventListener("visibilitychange",tick);window.addEventListener("pageshow",tick);
  let activeDay=key(new Date()),shown=localDay(new Date().getFullYear(),new Date().getMonth(),1),schoolFailed=false;
- let schoolArchive=null,ferienYear=null;
+ let schoolArchive=null,ferienYear=null,ferienRequestedYear=null;
  const ferienRegion=$("#ferien-region"),ferienSelect=$("#ferien-year");
  function asDay(k){const [y,m,d]=k.split("-").map(Number);return localDay(y,m-1,d);}
  const schoolYears=()=>Object.keys(schoolArchive??{}).map(Number).sort((a,b)=>a-b);
@@ -479,11 +484,13 @@ if(typeof document!=="undefined"){
    set("#ferien-status",schoolFailed?"Die Ferienübersicht konnte nicht geladen werden.":"Ferientermine werden geladen …");
    return;
   }
-  ferienYear=chooseFerienYear(ferienYear??currentSchoolYear(),years);
+  ferienYear=chooseFerienYear(ferienRequestedYear??ferienYear??currentSchoolYear(),years);
   ferienSelect.value=String(ferienYear);
   const dataset=schoolArchive[ferienYear],entry=dataset.states[st];
   set("#holiday-title",regions[st]+" · "+ferienYear+"/"+(ferienYear+1));
-  set("#ferien-status",entry.events.length?"":"Keine landesweiten Termine aufgeführt.");
+  const missing=ferienRequestedYear!==null&&ferienRequestedYear!==ferienYear
+   ?"Für "+ferienRequestedYear+"/"+(ferienRequestedYear+1)+" liegen hier keine Termine vor. Angezeigt wird das nächstgelegene verfügbare Schuljahr.":"";
+  set("#ferien-status",missing||(entry.events.length?"":"Keine landesweiten Termine aufgeführt."));
   list.replaceChildren();src.replaceChildren();
   const format=new Intl.DateTimeFormat("de-DE",{dateStyle:"medium"});
   for(const [a,b,name] of entry.events){
@@ -502,8 +509,18 @@ if(typeof document!=="undefined"){
  ferienRegion.replaceChildren(...Object.entries(regions).map(([z,n])=>new Option(n,z)));
  ferienRegion.value=typeof saved.ferienRegion==="string"&&Object.hasOwn(regions,saved.ferienRegion)?saved.ferienRegion:typeof saved.region==="string"&&Object.hasOwn(regions,saved.region)?saved.region:"NW";
  ferienRegion.addEventListener("change",()=>{saved.ferienRegion=ferienRegion.value;save();renderFerien();});
- ferienSelect.addEventListener("change",()=>{ferienYear=Number(ferienSelect.value);saved.ferienYear=ferienYear;save();renderFerien();});
+ ferienSelect.addEventListener("change",()=>{ferienRequestedYear=null;ferienYear=Number(ferienSelect.value);saved.ferienYear=ferienYear;save();renderFerien();});
  if(Number.isInteger(saved.ferienYear))ferienYear=saved.ferienYear;
+ $("#show-holidays").addEventListener("click",()=>{
+  const y=shown.getFullYear(),m=shown.getMonth();
+  // Im August laufen mancherorts noch Sommerferien des vorigen Schuljahres.
+  const day=activeDay;
+  const summerEarlier=m===7&&schoolArchive?.[y-1]?.states[$("#region").value]?.events.some(([from,to,group])=>group==="Sommer"&&day>=from&&day<to);
+  ferienRequestedYear=m>=7&&!summerEarlier?y:y-1;
+  ferienYear=ferienRequestedYear;ferienRegion.value=$("#region").value;
+  saved.ferienYear=ferienYear;saved.ferienRegion=ferienRegion.value;save();
+  location.hash="#ferien";
+ });
  $("#region").replaceChildren(...Object.entries(regions).map(([z,n])=>new Option(n,z)));
  $("#region").value=Object.hasOwn(regions,saved.region)?saved.region:"NW";
  $("#holidays").checked=saved.holidays!==false;$("#school").checked=saved.school!==false;
@@ -633,7 +650,7 @@ if(typeof document!=="undefined"){
    alarmFields[0].value=pad(values[0]);alarmFields[1].value=pad(values[1]);
    applySharedSignal("alarm",values[2],values[3]);sharedAlarms=values[4];renderSharedAlarms();
   }
-  if(view==="ferien"){ferienYear=values[0];ferienRegion.value=values[1];}
+  if(view==="ferien"){ferienRequestedYear=values[0];ferienYear=values[0];ferienRegion.value=values[1];}
   if(view==="kalender"){
    shown=localDay(values[0],values[1],1);activeDay=values[2];$("#region").value=values[3];
    $("#holidays").checked=values[4];$("#school").checked=values[5];
