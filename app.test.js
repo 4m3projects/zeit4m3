@@ -70,3 +70,38 @@ test("Geteilte Ansicht bleibt ein vollständiger, begrenzter URL-Stand", () => {
   ["kalender",[2026,11,"2026-12-03","NI",true,false]]
  ])assert.deepEqual(readShare(makeShareURL(href,view,values),view),values);
 });
+
+test("Mondquartiere und Sonnenzeiten stimmen mit amtlichen Referenztagen überein",()=>{
+ const sky=require("./calendar-sky.js"), engine=require("./vendor/astronomy.browser.min.js");
+ // USNO: Vollmond am 24.12.2026 01:28 UTC, Modellabweichung hier unter einer Minute.
+ const events=sky.quarters(engine,"2026-12-01","2026-12-31");
+ assert.equal(events.get("2026-12-24").name,"Vollmond");
+ assert.match(events.get("2026-12-24").time,/^02:2[89]$/);
+ // USNO, Berlin (52.52 N, 13.405 E), 21.12.2026, MEZ.
+ assert.deepEqual(sky.sun(engine,"2026-12-21","berlin"),{name:"Berlin",rise:"08:15",set:"15:54"});
+ assert.notEqual(sky.sun(engine,"2026-12-21","bremen").rise,"08:15");
+ assert.equal(sky.sun(engine,"1899-12-21","berlin"),null);
+});
+
+test("KMK-Archiv deckt sieben Schuljahre und alle Länder ab; 2026/27 stimmt mit iCal überein",()=>{
+ const data=require("./ferien-archiv.json"),legacy=require("./ferien.json");
+ const {regions}=require("./app.js");
+ assert.deepEqual(Object.keys(data),["2021","2022","2023","2024","2025","2026","2027"]);
+ for(const row of Object.values(data)){
+  assert.match(row.source,/^https:\/\/www\.kmk\.org\/.*\.pdf$/);
+  assert.deepEqual(Object.keys(row.states).sort(),Object.keys(regions).sort());
+  for(const entry of Object.values(row.states)){
+   assert.ok(entry.events.length>=4);
+   for(const [a,b,name] of entry.events)assert.ok(a<b&&name);
+  }
+ }
+ for(const [region,entries] of Object.entries(legacy.states)){
+  const intervals=(a)=>a.map(r=>r.slice(0,2).join(":")).sort();
+  assert.deepEqual(intervals(data["2026"].states[region].events),intervals(entries));
+ }
+ const {makeShareURL,readShare}=require("./app.js");
+ const href="https://example.test/zeit4m3/";
+ for(const [view,data] of [["ferien",[2022,"NI"]],["kalender",[2026,11,"2026-12-24","NW",true,true,true,true,"bremen"]]]){
+  assert.deepEqual(readShare(makeShareURL(href,view,data),view),data);
+ }
+});

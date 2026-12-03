@@ -39,3 +39,15 @@
 #stop-history-list>li{padding:.5rem 0;border-top:1px solid var(--line)}
 #stop-history-list summary span{display:inline-block;margin-inline-start:.55rem}
 #shared-alarms{border-top:1px solid var(--line);padding-top:.45rem}
+.calendar-settings{margin:.65rem 0;border:1px solid var(--line);border-radius:.6rem;padding:.45rem .65rem}
+.calendar-settings summary{cursor:pointer;color:var(--mint)}
+.legend{flex-wrap:wrap}
+.moon-mark{font-size:.77rem;line-height:1}
+.sky-details{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:.2rem .7rem;border-top:1px solid var(--line);margin:.55rem 0 0;padding-top:.45rem}
+.sky-details dt{color:var(--muted)}
+.sky-details dd{margin:0;font-variant-numeric:tabular-nums}
+#ferien-list{list-style:none;padding:0}
+#ferien-status:empty,#ferien-movable:empty,#ferien-source:empty{display:none}
+.ferien-item{display:flex;justify-content:space-between;align-items:center;gap:.45rem 1rem;flex-wrap:wrap;border-top:1px solid var(--line);padding:.55rem 0}
+.ferien-item p{margin:.12rem 0 0}
+.ferien-open{display:inline-flex;align-items:center;min-height:44px;padding:.3rem .6rem;border:1px solid var(--line);border-radius:.5rem;font-size:.87rem}

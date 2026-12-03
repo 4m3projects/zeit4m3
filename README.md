@@ -12,7 +12,10 @@ Ein Zurücksetzen speichert den fertigen Durchlauf lokal mit seinen Runden. Der 
 
 ## Kalenderdaten
 
-- Schulferien des Schuljahres 2026/27 für alle 16 Länder, aus den landesweisen [KMK-ICS-Dateien](https://www.kmk.org/service/ferienregelung/ferienkalender.html). Das Ende eines ICS-Intervalls ist exklusiv. Bewegliche und örtliche Sondertermine bitte vor Ort prüfen.
+Mondphasen und Sonnenzeiten sind standardmäßig ausgeblendet. Die Berechnung läuft lokal mit [Astronomy Engine](https://github.com/cosinekitty/astronomy) (MIT, unverändert aus Commit `865d3da7d8112bbc7911238052c6af4aaf877181`). Uhrzeiten gelten für `Europe/Berlin`; bei Sonnenzeiten wird der gewählte Stadtmittelpunkt verwendet. Ohne aktivierte Astronomie-Optionen wird die Bibliothek nicht geladen.
+
+- Kalender und Ferienübersicht verwenden die in `ferien-archiv.json` hinterlegten amtlichen PDF-Übersichten für 2021/22 bis 2027/28 (alle 16 Länder). Pro Schuljahr stehen Quelle und Dokumentstand in den Daten. Die konkreten Daten für bewegliche Ferientage und Insel-Sonderregeln bleiben bei den Schulen bzw. Ländern. Einzeltage aus der KMK-Tabelle sind enthalten.
+- Datenformat: ISO-Datum, exklusiver Endtag, KMK-Feriengruppe. Für die Übersicht wird der letzte Ferientag inklusiv gezeigt. Der einmalige Import aus den offiziellen PDFs lässt sich mit `python scripts/import-kmk.py <PDF-Ordner>` und installiertem PyMuPDF wiederholen. Die amtliche PDF-Tabelle 2026/27 stimmt für alle Ferienintervalle mit dem bisherigen iCal-Datensatz `ferien.json` überein.
 - Gesetzliche landesweite Feiertage nach den gegenwärtigen Regeln, berechnet für 2026–2035. Kommunale und einmalige Sonderfeiertage sind nicht enthalten. Bei Gesetzesänderungen die Regeln aktualisieren.
 - Keine externen Anfragen beim Benutzen der Website. Ohne Ferientermine für einen Monat zeigt die Anwendung einen Hinweis statt Null Termine vorzutäuschen.
 

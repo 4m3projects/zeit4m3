@@ -20,7 +20,8 @@ jobs:
         run: |
           echo "name=github-pages-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
           mkdir public
-          cp index.html style.css app.js ferien.json public/
+          cp index.html style.css app.js calendar-sky.js ferien.json ferien-archiv.json public/
+          cp -r vendor public/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
