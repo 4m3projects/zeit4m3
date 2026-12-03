@@ -39,6 +39,36 @@
 #stop-history-list>li{padding:.5rem 0;border-top:1px solid var(--line)}
 #stop-history-list summary span{display:inline-block;margin-inline-start:.55rem}
 #shared-alarms{border-top:1px solid var(--line);padding-top:.45rem}
+.calendar-settings{margin:.65rem 0;border:1px solid var(--line);border-radius:.6rem;padding:.45rem .65rem}
+.calendar-settings summary{cursor:pointer;color:var(--mint)}
+.legend{flex-wrap:wrap}
+.moon-mark{font-size:.77rem;line-height:1}
+.sky-details{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:.2rem .7rem;border-top:1px solid var(--line);margin:.55rem 0 0;padding-top:.45rem}
+.sky-details dt{color:var(--muted)}
+.sky-details dd{margin:0;font-variant-numeric:tabular-nums}
+#ferien-list{list-style:none;padding:0}
+#ferien-status:empty,#ferien-movable:empty,#ferien-source:empty{display:none}
+.ferien-item{display:flex;justify-content:space-between;align-items:center;gap:.45rem 1rem;flex-wrap:wrap;border-top:1px solid var(--line);padding:.55rem 0}
+.ferien-item p{margin:.12rem 0 0}
+.ferien-open{display:inline-flex;align-items:center;min-height:44px;padding:.3rem .6rem;border:1px solid var(--line);border-radius:.5rem;font-size:.87rem}
+.crumb-parent{display:inline-flex;align-items:center;gap:.5rem}
+#show-holidays{margin-inline-start:auto}
+@media(max-width:520px){#show-holidays{margin-inline-start:0}}
+.crumb-parent a{padding:.1rem .15rem}
+.alarm-entry:focus{outline:2px solid var(--mint);outline-offset:3px;border-radius:.28rem}
+.map-panel{margin-top:1.15rem}
+.map-toolbar,.map-preview,.map-zoom{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.map-toolbar{justify-content:space-between;margin:.5rem 0}
+.map-zoom button{min-width:40px}
+.map-frame{overflow:auto;aspect-ratio:2;border:1px solid var(--line);border-radius:.65rem;background:#101e2c}
+#zone-map{display:block;width:100%;height:auto;max-width:none}
+#map-grid{stroke:#3a5065;stroke-width:1;stroke-opacity:.55;fill:none}
+#map-areas path{fill:#66768b;stroke:#0b141f;stroke-width:.7;vector-effect:non-scaling-stroke}
+#map-areas path[data-zone]{cursor:pointer}
+#map-areas path[data-zone]:hover,#map-areas path.chosen{stroke:#fff;stroke-width:1.5;filter:brightness(1.35)}
+.map-preview{justify-content:space-between;padding:.75rem 0;border-bottom:1px solid var(--line)}
+.map-preview h3{margin:0}
+#map-zone-time{font-size:clamp(1.3rem,4vw,2rem);font-variant-numeric:tabular-nums}
 .stop-label{margin:.65rem 0 0;color:var(--muted)}
 .stop-label summary,.stop-label-editor label,.run-label{overflow-wrap:anywhere}
 .stop-label label,.stop-label-editor label{display:grid;gap:.22rem}
