@@ -187,3 +187,27 @@ test("Die Timer-Hilfe enthält dasselbe lokale Bild online und in der Offline-Da
  }
  assert.deepEqual(offlineTopics,topics);
 });
+
+test("Sprachwahl und Teilen bewahren Ansicht und Zustand",()=>{
+ const language=require("./i18n.js");
+ const {makeShareURL,readShare}=require("./app.js");
+ const href="https://example.test/zeit4m3/?hilfe=1#timer";
+ assert.equal(language.url(href,"en").href,"https://example.test/zeit4m3/?hilfe=1&lang=en#timer");
+ const values=[180,120000,75,false];
+ const shared=makeShareURL(language.url(href,"en"),"timer",values);
+ assert.equal(new URL(shared).search,"?lang=en");
+ assert.deepEqual(readShare(shared,"timer"),values);
+ assert.deepEqual(readShare(language.url(shared,"de").href,"timer"),values);
+ assert.equal(new URL(language.url(shared,"de")).search,"");
+});
+test("Englische Hilfe deckt dieselben Ansichten ab und ist offline eingebettet",()=>{
+ const de=require("./docs/help/topics.json"),en=require("./docs/help/topics.en.json");
+ assert.deepEqual(Object.keys(en),Object.keys(de));
+ for(const [id,topic] of Object.entries(en)){
+  assert.ok(topic.title&&topic.intro&&topic.steps.length>=3&&topic.note,id);
+ }
+ const html=require("./scripts/build-offline.js").buildOffline();
+ assert.match(html,/id="offline-help-data-en"/);
+ assert.match(html,/id="lang-en"[^>]+lang="en"/);
+ assert.doesNotMatch(html,/<script[^>]+src=|<link rel="stylesheet"/);
+});

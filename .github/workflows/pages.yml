@@ -20,7 +20,7 @@ jobs:
         run: |
           echo "name=github-pages-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
           mkdir public
-          cp index.html style.css app.js calendar-sky.js ferien.json ferien-archiv.json world-time-zones.json public/
+          cp index.html style.css i18n.js app.js calendar-sky.js ferien.json ferien-archiv.json world-time-zones.json public/
           mkdir -p public/docs
           cp -r docs/help public/docs/
           cp -r vendor public/
