@@ -145,3 +145,16 @@ test("UTC-Legende zeigt auch halbe und Viertelstunden eindeutig",()=>{
  assert.equal(utcLabel(345),"UTC+05:45");
  assert.equal(utcLabel(-210),"UTC−03:30");
 });
+
+test("Offline-Datei enthält Anwendung und Daten ohne externe Skripte oder Stile",()=>{
+ const html=require("./scripts/build-offline.js").buildOffline();
+ assert.match(html,/<html lang="de" data-offline/);
+ assert.match(html,/<nav id="utility-bar"/);
+ assert.doesNotMatch(html,/<script[^>]+src=|<link rel="stylesheet"/);
+ for(const [id,file] of [["offline-feriendaten","ferien-archiv.json"],["offline-map-data","world-time-zones.json"]]){
+  const json=html.match(new RegExp('<script type="application/json" id="'+id+'">([\\s\\S]+?)<\\/script>'));
+  assert.ok(json);
+  assert.deepEqual(JSON.parse(json[1]),require("./"+file));
+ }
+ assert.ok(html.includes('Astronomy Engine')||html.includes('Astronomy library'));
+});
