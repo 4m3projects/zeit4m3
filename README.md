@@ -1,8 +1,8 @@
 # Zeit4M3
 
-Uhr, Weltuhr, Stoppuhr, Timer, Browser-Wecker und Kalender. Statische Website im Stil von Rechner4M3, ohne Konto und ohne Zeitserver. Die Uhr verwendet Gerätezeit und die Zeitzonen des Browsers. Städte, Bundesland und Kalenderfilter bleiben lokal gespeichert. Laufende Alarme werden beim Schließen oder Neuladen nicht gespeichert.
+Uhr, Weltuhr, Stoppuhr, Timer, Browser-Wecker und Kalender. Statische Website im Stil von Rechner4M3, ohne Konto und ohne Zeitserver. Die Uhr verwendet Gerätezeit und die Zeitzonen des Browsers. Städte, Bundesland und Kalenderfilter bleiben lokal gespeichert. Timer und Stoppuhr sind eigene Ansichten. Die zuletzt eingegebene Timerdauer und Weckzeit bleiben beim Neuladen erhalten. Laufende Alarme, Timer und Stoppuhren werden nicht wieder gestartet. Die Timer-Schnellauswahl trägt nur die Dauer ein und startet nichts automatisch.
 
-Der Wecker ist ein einmaliger Browseralarm, kein Ersatz für den Systemwecker. Ton lässt sich testen; der Browser muss die Seite weiterhin ausführen. Absolute Zeitziele vermeiden Zählfehler bei gedrosselten Tabs, garantieren aber keine pünktliche Wiedergabe im Hintergrund.
+Der Wecker ist ein einmaliger Browseralarm, kein Ersatz für den Systemwecker. Timer und Wecker haben getrennte, lokal gespeicherte Einstellungen für Lautstärke und Signaldauer (einmal kurz oder bis zum Ausschalten). Der Testton spielt immer nur kurz. Ein laufendes Signal lässt sich auch auf einer anderen Ansicht in der Hinweisleiste ausschalten. Der Browser muss die Seite weiterhin ausführen. Absolute Zeitziele vermeiden Zählfehler bei gedrosselten Tabs, garantieren aber keine pünktliche Wiedergabe im Hintergrund.
 
 ## Kalenderdaten
 
