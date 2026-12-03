@@ -130,6 +130,75 @@ if(typeof document!=="undefined"){
  if(typeof ResizeObserver==="function")new ResizeObserver(fitUtilityDock).observe(utilityDock);
  window.addEventListener("resize",fitUtilityDock);
  fitUtilityDock();
+ const screenRoot=document.documentElement;
+ const utilityBar=$("#utility-bar"),openFullscreen=$("#fullscreen-open"),closeFullscreen=$("#fullscreen-close");
+ let fullscreenMode="",fullscreenPending=false;
+ function setFullscreenMode(mode){
+  fullscreenMode=mode;
+  if(mode)screenRoot.dataset.focusMode=mode;else delete screenRoot.dataset.focusMode;
+  utilityBar.hidden=Boolean(mode);
+  $("#fullscreen-controls").hidden=!mode;
+  $("#fullscreen-fallback").hidden=mode!=="fallback";
+  fitUtilityDock();
+ }
+ function finishFullscreen(){
+  setFullscreenMode("");
+  openFullscreen.focus({preventScroll:true});
+ }
+ openFullscreen.addEventListener("click",async()=>{
+  if(fullscreenMode||fullscreenPending)return;
+  fullscreenPending=true;
+  try{
+   if(document.fullscreenEnabled!==false&&typeof screenRoot.requestFullscreen==="function"){
+    await screenRoot.requestFullscreen();
+    if(document.fullscreenElement===screenRoot)setFullscreenMode("native");
+   }
+  }catch{/* Einige Browser und lokale Vorschauen erlauben kein echtes Vollbild. */}
+  finally{fullscreenPending=false;}
+  if(!fullscreenMode)setFullscreenMode("fallback");
+  closeFullscreen.focus({preventScroll:true});
+ });
+ async function leaveFullscreen(){
+  if(!fullscreenMode)return;
+  if(fullscreenMode==="native"&&document.fullscreenElement===screenRoot){
+   try{await document.exitFullscreen();}catch{return;}
+   if(document.fullscreenElement===screenRoot)return;
+   if(!fullscreenMode)return;
+  }
+  finishFullscreen();
+ }
+ closeFullscreen.addEventListener("click",leaveFullscreen);
+ document.addEventListener("fullscreenchange",()=>{
+  if(fullscreenMode==="native"&&document.fullscreenElement!==screenRoot)finishFullscreen();
+ });
+ document.addEventListener("keydown",event=>{
+  if(event.key!=="Escape"||event.defaultPrevented||!fullscreenMode||document.querySelector("dialog[open]"))return;
+  event.preventDefault();
+  leaveFullscreen();
+ });
+
+
+ const themeKey="4m3.theme.v1"+(offlineCopy?".offline":"");
+ const lightScheme=matchMedia("(prefers-color-scheme: light)");
+ const themeOptions=all('input[name="theme"]');
+ const themeDialog=$("#theme-dialog");
+ const getTheme=()=>{try{return localStorage.getItem(themeKey);}catch{return null;}};
+ let themeChoice="system";
+ function applyTheme(value){
+  themeChoice=value==="light"||value==="dark"?value:"system";
+  screenRoot.dataset.theme=themeChoice==="system"?(lightScheme.matches?"light":"dark"):themeChoice;
+  for(const option of themeOptions)option.checked=option.value===themeChoice;
+ }
+ applyTheme(getTheme());
+ for(const option of themeOptions)option.addEventListener("change",()=>{
+  if(!option.checked)return;
+  applyTheme(option.value);
+  try{localStorage.setItem(themeKey,themeChoice);}catch{}
+ });
+ if(lightScheme.addEventListener)lightScheme.addEventListener("change",()=>applyTheme(themeChoice));
+ else if(lightScheme.addListener)lightScheme.addListener(()=>applyTheme(themeChoice));
+ window.addEventListener("storage",event=>{if(event.key===themeKey||event.key===null)applyTheme(getTheme());});
+ $("#theme-open").addEventListener("click",()=>themeDialog.showModal());
  function appData(name,url){
   const embedded=document.getElementById(name);
   if(embedded)return Promise.resolve().then(()=>JSON.parse(embedded.textContent));
