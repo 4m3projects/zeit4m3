@@ -70,3 +70,14 @@ test("Geteilte Ansicht bleibt ein vollständiger, begrenzter URL-Stand", () => {
   ["kalender",[2026,11,"2026-12-03","NI",true,false]]
  ])assert.deepEqual(readShare(makeShareURL(href,view,values),view),values);
 });
+
+test("Geteilte Stoppuhr-Beschriftungen unterstützen UTF-8 und alte Links bleiben lesbar", () => {
+ const {makeShareURL,readShare}=require("./app.js");
+ const href="https://example.test/zeit4m3/";
+ const named=[123,[100],[[1760000000000,200,[75],"Jörg 🏃"]],"Lauf – Zoë"];
+ assert.deepEqual(readShare(makeShareURL(href,"stoppuhr",named),"stoppuhr"),named);
+ const old=[250,[100],[[1760000000000,400,[100]]]];
+ const legacy=href+"#stoppuhr?s="+Buffer.from(JSON.stringify([1,old]),"ascii").toString("base64url");
+ assert.deepEqual(readShare(legacy,"stoppuhr"),old);
+ assert.equal(makeShareURL(href,"stoppuhr",[0,[],[],"X".repeat(101)]),null);
+});

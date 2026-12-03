@@ -8,7 +8,7 @@ Zeiteingabe: Zahlen direkt eingeben oder auf Touchscreens nach oben und unten wi
 
 ## Stoppuhr und Teilen
 
-Ein Zurücksetzen speichert den fertigen Durchlauf lokal mit seinen Runden. Der Verlauf kann separat gelöscht werden. „Teilen“ im Kopf der Seite gibt die gewählte Ansicht und ihren Stand als Link weiter, ohne Serverablage oder Verschlüsselung. Der Link ist auf 2.000 Zeichen begrenzt; längere Stände werden nicht gekürzt. Stoppuhr und Timer werden pausiert angezeigt. Geteilte Weckzeiten sind nur eine Vorschau und klingeln nicht. Ein geteilter Stoppuhr-Stand überschreibt nicht den eigenen gespeicherten Verlauf.
+Ein Zurücksetzen speichert den fertigen Durchlauf lokal mit seinen Runden. Über „Beschriftung hinzufügen“ lässt sich optional vor oder während der Messung ein Text eintragen. Im aufgeklappten Verlauf kann er geändert oder entfernt werden. Beim Teilen sind Beschriftungen standardmäßig aus und werden nur auf Wunsch in den Link aufgenommen. Der Verlauf kann separat gelöscht werden. „Teilen“ im Kopf der Seite gibt die gewählte Ansicht und ihren Stand als Link weiter, ohne Serverablage oder Verschlüsselung. Der Link ist auf 2.000 Zeichen begrenzt; längere Stände werden nicht gekürzt. Stoppuhr und Timer werden pausiert angezeigt. Geteilte Weckzeiten sind nur eine Vorschau und klingeln nicht. Ein geteilter Stoppuhr-Stand überschreibt nicht den eigenen gespeicherten Verlauf.
 
 ## Kalenderdaten
 

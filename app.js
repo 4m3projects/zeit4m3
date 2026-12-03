@@ -44,18 +44,20 @@ function timeFlingSteps(velocity){
  if(!Number.isFinite(speed)||speed<.34)return 0;
  return Math.sign(velocity)*Math.min(11,Math.max(1,Math.round((speed-.34)*150/timeStepPixels)));
 }
-const shareLimit=2000;
+const shareLimit=2000, stopLabelLimit=100;
+const validStopLabel=v=>typeof v==="string"&&v.length<=stopLabelLimit;
+const stopLabel=v=>String(v??"").trim().slice(0,stopLabelLimit);
 const safeInt=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
 const exactArray=(a,n)=>Array.isArray(a)&&a.length===n;
 const timeStamp=n=>safeInt(n,0,253402300799999);
 const stopMax=365*86400*100;
 function validRun(r){
- if(!exactArray(r,3)||!timeStamp(r[0])||!safeInt(r[1],0,stopMax)||!Array.isArray(r[2]))return false;
+ if(!(exactArray(r,3)||exactArray(r,4)&&validStopLabel(r[3]))||!timeStamp(r[0])||!safeInt(r[1],0,stopMax)||!Array.isArray(r[2]))return false;
  return r[2].every((t,i)=>safeInt(t,i?r[2][i-1]:0,r[1]));
 }
 function validShare(view,v){
  if(view==="weltuhr")return Array.isArray(v)&&v.length<=Object.keys(cities).length&&v.every(z=>typeof z==="string"&&Object.hasOwn(cities,z))&&new Set(v).size===v.length;
- if(view==="stoppuhr")return exactArray(v,3)&&validRun([0,v[0],v[1]])&&Array.isArray(v[2])&&v[2].every(validRun);
+ if(view==="stoppuhr")return (exactArray(v,3)||exactArray(v,4)&&validStopLabel(v[3]))&&validRun([0,v[0],v[1]])&&Array.isArray(v[2])&&v[2].every(validRun);
  if(view==="timer")return exactArray(v,4)&&safeInt(v[0],0,86399)&&(v[1]===null||safeInt(v[1],0,86399000))&&safeInt(v[2],0,100)&&typeof v[3]==="boolean";
  if(view==="wecker")return exactArray(v,5)&&safeInt(v[0],0,23)&&safeInt(v[1],0,59)&&safeInt(v[2],0,100)&&typeof v[3]==="boolean"&&Array.isArray(v[4])&&v[4].every(a=>exactArray(a,2)&&timeStamp(a[0])&&safeInt(a[1],0,100000));
  if(view==="kalender"){
@@ -68,7 +70,10 @@ function validShare(view,v){
 function makeShareURL(href,view,values){
  if(!validShare(view,values))return null;
  const u=new URL(href);u.search="";
- u.hash=view+"?s="+btoa(JSON.stringify([1,values])).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
+ const serialized=JSON.stringify([1,values]);
+ if(serialized.length>shareLimit)return null;
+ const bytes=new TextEncoder().encode(serialized);
+ u.hash=view+"?s="+btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
  return u.href.length<=shareLimit?u.href:null;
 }
 function readShare(href,view){
@@ -76,7 +81,8 @@ function readShare(href,view){
  const token=new URL(href).hash.split("?s=")[1];
  if(!token||!/^[A-Za-z0-9_-]+$/.test(token))return null;
  try{
-  const v=JSON.parse(atob(token.replace(/-/g,"+").replace(/_/g,"/")));
+  const bytes=Uint8Array.from(atob(token.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+  const v=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
   return exactArray(v,2)&&v[0]===1&&validShare(view,v[1])?v[1]:null;
  }catch{return null;}
 }
@@ -206,6 +212,12 @@ if(typeof document!=="undefined"){
  }
  let sw=null,swAccum=0,lapTimes=[],usingSharedHistory=false;
  let stopHistory=Array.isArray(saved.stopHistory)?saved.stopHistory.filter(validRun):[];
+ const labelInput=$("#stop-label");
+ function updateLabelSummary(){
+  const name=stopLabel(labelInput.value);
+  set("#stop-label-summary",name?"Beschriftung: "+name:"Beschriftung hinzufügen");
+ }
+ labelInput.addEventListener("input",updateLabelSummary);
  const elapsed=()=>swAccum+(sw===null?0:performance.now()-sw);
  const ticks=ms=>Math.max(0,Math.floor(ms/10));
  function stop(){
@@ -224,27 +236,44 @@ if(typeof document!=="undefined"){
  function renderStopHistory(){
   const list=$("#stop-history-list"),date=new Intl.DateTimeFormat("de-DE",{dateStyle:"medium",timeStyle:"short"});
   list.replaceChildren();
-  for(const [stamp,total,rounds] of stopHistory){
-   const row=el("li"),box=el("details"),sum=el("summary");
-   sum.append(el("strong",span(total*10,true)),el("span",date.format(stamp)+" · "+rounds.length+(rounds.length===1?" Runde":" Runden"),"hint"));
+  for(const [i,run] of stopHistory.entries()){
+   const [stamp,total,rounds,name]=run;
+   const row=el("li"),box=el("details"),sum=el("summary"),caption=el("span",name,"run-label");
+   caption.hidden=!name;
+   sum.append(el("strong",span(total*10,true)),el("span",date.format(stamp)+" · "+rounds.length+(rounds.length===1?" Runde":" Runden"),"hint"),caption);
    box.append(sum);
    if(rounds.length){const ordered=el("ol");rounds.forEach((_,i)=>ordered.append(lapItem(rounds,i)));box.append(ordered);}
    else box.append(el("p","Keine Runden erfasst.","hint"));
+   const form=el("form","","stop-label-editor"),label=el("label","Beschriftung"),input=el("input"),commit=el("button","Speichern");
+   input.id="stop-history-label-"+i;input.type="text";input.maxLength=stopLabelLimit;input.value=name??"";
+   label.htmlFor=input.id;label.append(input);commit.type="submit";
+   form.append(label,commit);box.append(form);
+   form.addEventListener("submit",e=>{
+    e.preventDefault();const name=stopLabel(input.value);input.value=name;
+    if(name)run[3]=name;else run.length=3;
+    caption.textContent=name;caption.hidden=!name;
+    if(saveStopHistory())set("#stop-history-state",name?"Beschriftung gespeichert.":"Beschriftung entfernt.");
+   });
    row.append(box);list.append(row);
   }
   $("#stop-history-empty").hidden=stopHistory.length>0;
   $("#stop-clear").disabled=!stopHistory.length;
  }
  function saveStopHistory(){
-  if(usingSharedHistory)return;
+  if(usingSharedHistory)return true;
   saved.stopHistory=stopHistory;
-  try{localStorage.setItem("zeit4m3:v1",JSON.stringify(saved));set("#stop-history-state","");}
-  catch{set("#stop-history-state","Der Verlauf konnte nicht dauerhaft gespeichert werden. Er bleibt in diesem Tab sichtbar.");}
+  try{localStorage.setItem("zeit4m3:v1",JSON.stringify(saved));set("#stop-history-state","");return true;}
+  catch{set("#stop-history-state","Der Verlauf konnte nicht dauerhaft gespeichert werden. Er bleibt in diesem Tab sichtbar.");return false;}
  }
  $("#stop-start").addEventListener("click",()=>{if(sw!==null){swAccum=elapsed();sw=null;}else sw=performance.now();stop();});
  $("#stop-reset").addEventListener("click",()=>{
   const total=ticks(elapsed());
-  if(total||lapTimes.length){stopHistory.unshift([Date.now(),total,lapTimes]);saveStopHistory();renderStopHistory();}
+  if(total||lapTimes.length){
+   const run=[Date.now(),total,lapTimes],name=stopLabel(labelInput.value);
+   if(name)run.push(name);
+   stopHistory.unshift(run);saveStopHistory();renderStopHistory();
+  }
+  labelInput.value="";$("#stop-label-details").open=false;updateLabelSummary();
   sw=null;swAccum=0;lapTimes=[];renderLaps();stop();
  });
  $("#stop-lap").addEventListener("click",()=>{lapTimes.push(ticks(elapsed()));$("#laps").prepend(lapItem(lapTimes,lapTimes.length-1));});
@@ -528,7 +557,7 @@ if(typeof document!=="undefined"){
   lastImportedURL=location.href;importedView=view;
   if(view==="weltuhr"){selected=values;renderCities();}
   if(view==="stoppuhr"){
-   sw=null;swAccum=values[0]*10;lapTimes=values[1];stopHistory=values[2];usingSharedHistory=true;
+   sw=null;swAccum=values[0]*10;lapTimes=values[1];stopHistory=values[2];usingSharedHistory=true;labelInput.value=values[3]??"";updateLabelSummary();
    renderLaps();renderStopHistory();stop();
   }
   if(view==="timer"){
@@ -546,7 +575,12 @@ if(typeof document!=="undefined"){
  }
  function shareValues(){
   if(mode==="weltuhr")return selected;
-  if(mode==="stoppuhr")return [ticks(elapsed()),lapTimes,stopHistory];
+  if(mode==="stoppuhr"){
+   const name=stopLabel(labelInput.value);
+   const v=[ticks(elapsed()),lapTimes.slice(),stopHistory.map(run=>run.slice())];
+   if(name)v.push(name);
+   return v;
+  }
   if(mode==="timer"){
    if(!durationFields.every(f=>f.validity.valid))return null;
    const rest=timerEnd===null?remaining:timerEnd-Date.now();
@@ -561,21 +595,30 @@ if(typeof document!=="undefined"){
   return [shown.getFullYear(),shown.getMonth(),activeDay,$("#region").value,$("#holidays").checked,$("#school").checked];
  }
  const shareDialog=$("#share-dialog"),shareLink=$("#share-link");
- let openShareURL=null,shareTitle="";
- $("#share-page").addEventListener("click",()=>{
-  const values=shareValues();
-  openShareURL=values===null?null:makeShareURL(location.href,mode,values);
-  shareTitle=views[mode]+" · Zeit4M3";
-  set("#share-title",views[mode]+" teilen");
+ const shareLabels=$("#share-labels");
+ let openShareURL=null,shareTitle="",shareView="",shareSnapshot=null,hasShareLabels=false;
+ function refreshShareDialog(){
+  const includeNames=hasShareLabels&&shareLabels.checked;
+  let values=shareSnapshot;
+  if(shareView==="stoppuhr"&&values&&!includeNames)values=[values[0],values[1],values[2].map(run=>run.slice(0,3))];
+  openShareURL=values===null?null:makeShareURL(location.href,shareView,values);
   set("#share-description",openShareURL
-   ?"Der Link enthält den aktuellen Stand. Wer den Link hat, kann die enthaltenen Werte sehen."
+   ?(includeNames?"Der Link enthält Zeiten und Beschriftungen. Wer ihn hat, kann sie lesen."
+    :hasShareLabels?"Der Link enthält den aktuellen Stand ohne Beschriftungen.":"Der Link enthält den aktuellen Stand. Wer den Link hat, kann die enthaltenen Werte sehen.")
    :values===null?"Bitte vervollständige zuerst die Zeiteingabe."
    :"Der vollständige Stand passt nicht in einen Link mit höchstens "+shareLimit+" Zeichen. Es wurde kein gekürzter Link erstellt.");
   set("#share-status","");shareLink.value=openShareURL??"";
   $("#share-options").hidden=!openShareURL;
   $("#share-native").hidden=!openShareURL||typeof navigator.share!=="function";
-  shareDialog.showModal();
+ }
+ $("#share-page").addEventListener("click",()=>{
+  shareView=mode;shareSnapshot=shareValues();
+  hasShareLabels=shareView==="stoppuhr"&&Boolean(shareSnapshot[3]||shareSnapshot[2].some(run=>run[3]));
+  shareLabels.checked=false;$("#share-label-option").hidden=!hasShareLabels;
+  shareTitle=views[mode]+" · Zeit4M3";set("#share-title",views[mode]+" teilen");
+  refreshShareDialog();shareDialog.showModal();
  });
+ shareLabels.addEventListener("change",refreshShareDialog);
  $("#share-copy").addEventListener("click",async()=>{
   if(!openShareURL)return;
   try{await navigator.clipboard.writeText(openShareURL);set("#share-status","Link kopiert.");}
