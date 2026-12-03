@@ -2,10 +2,11 @@
 
 ## Hilfe aktuell halten
 
-- Für jede Ansicht gibt es ein Thema in `help.json`: Weltuhr, Stoppuhr, Timer, Wecker, Kalender und Ferienübersicht. Ergänze bei einer neuen Ansicht auch den passenden Hilfe-Einstieg.
+- Für jede Ansicht gibt es ein Thema in `docs/help/topics.json`: Weltuhr, Stoppuhr, Timer, Wecker, Kalender und Ferienübersicht. Ergänze bei einer neuen Ansicht auch den passenden Hilfe-Einstieg.
 - Schreib auf Deutsch, sprich die Leser mit „du“ an und erkläre zuerst, wozu die Ansicht dient. Beschreibe danach wenige konkrete Schritte mit den **tatsächlich sichtbaren Bezeichnungen** der Schaltflächen und Einstellungen. Erkläre Einschränkungen wie den unzuverlässigen Weckton bei gesperrtem Gerät ausdrücklich.
 - Wenn sich Bedienung, Beschriftungen oder Einschränkungen ändern, aktualisiere den dazugehörigen Hilfetext im selben Pull Request. Die Hilfe bleibt im Dialog, auch wenn jemand dort das Thema wechselt.
-- Die Website lädt die Hilfedaten erst beim Öffnen der Hilfe vom eigenen Host; die einzelne Offline-Datei enthält dieselben Texte. Füge keine externen Skripte oder automatisch ladenden Medien hinzu. Verweise auf etwaige spätere Videos bleiben optional und dürfen das Verständnis des Texts nicht voraussetzen.
+- Halte passende Screenshots unter `docs/help/images/` neben den Themen. Hinterlege sie im passenden Thema als `images: [{file, alt, caption, width, height}]`; `file` ist ein lokaler WebP-Dateiname. Nutze aktuelle Beispieldaten ohne private Angaben.
+- Die Website lädt Hilfedaten und kontextbezogene Bilder erst im Hilfedialog vom eigenen Host. Die einzelne Offline-Datei enthält dieselben Texte und Bilder. Füge keine externen Skripte oder automatisch ladenden Medien hinzu. Verweise auf etwaige spätere Videos bleiben optional und dürfen das Verständnis des Texts nicht voraussetzen.
 - Prüfe bei Änderungen die „?“-Schaltfläche, Themenwechsel, „Schließen“/Escape und mindestens einen direkten Link wie `?hilfe=1#ferien` auf schmalem und breitem Bildschirm. Prüfe auch die Offline-Kopie ohne Netz.
 
 ## Gemeinsamer Projektstandard

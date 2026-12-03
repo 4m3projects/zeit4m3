@@ -14,8 +14,16 @@ function buildOffline(){
  html=replaceOnce(html,/<script defer src="calendar-sky\.js(?:\?[^"]*)?"><\/script>/,"");
  html=replaceOnce(html,/<script defer src="app\.js(?:\?[^"]*)?"><\/script>/,"");
  const data=(id,file)=>'<script type="application/json" id="'+id+'">'+read(file).replace(/</g,"\\u003c")+"</script>";
+ const help=JSON.parse(read("docs/help/topics.json"));
+ for(const topic of Object.values(help)){
+  for(const image of topic.images||[]){
+   if(!/^[-a-z0-9_]+\.webp$/.test(image.file))throw Error("Ungültige Hilfebild-Datei: "+image.file);
+   image.src="data:image/webp;base64,"+fs.readFileSync(path.join(root,"docs/help/images",image.file)).toString("base64");
+  }
+ }
+ const helpData='<script type="application/json" id="offline-help-data">'+JSON.stringify(help).replace(/</g,"\\u003c")+"</script>";
  const code=file=>"<script>\n"+escapeRaw(read(file),"script")+"\n</script>";
- const bundle=[data("offline-feriendaten","ferien-archiv.json"),data("offline-map-data","world-time-zones.json"),data("offline-help-data","help.json"),code("vendor/astronomy.browser.min.js"),code("calendar-sky.js"),code("app.js")].join("\n");
+ const bundle=[data("offline-feriendaten","ferien-archiv.json"),data("offline-map-data","world-time-zones.json"),helpData,code("vendor/astronomy.browser.min.js"),code("calendar-sky.js"),code("app.js")].join("\n");
  return replaceOnce(html,/<\/body>/,bundle+"\n</body>");
 }
 if(require.main===module){

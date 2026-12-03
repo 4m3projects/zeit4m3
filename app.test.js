@@ -151,7 +151,7 @@ test("Offline-Datei enthält Anwendung und Daten ohne externe Skripte oder Stile
  assert.match(html,/<html lang="de" data-offline/);
  assert.match(html,/<nav id="utility-bar"/);
  assert.doesNotMatch(html,/<script[^>]+src=|<link rel="stylesheet"/);
- for(const [id,file] of [["offline-feriendaten","ferien-archiv.json"],["offline-map-data","world-time-zones.json"],["offline-help-data","help.json"]]){
+ for(const [id,file] of [["offline-feriendaten","ferien-archiv.json"],["offline-map-data","world-time-zones.json"]]){
   const json=html.match(new RegExp('<script type="application/json" id="'+id+'">([\\s\\S]+?)<\\/script>'));
   assert.ok(json);
   assert.deepEqual(JSON.parse(json[1]),require("./"+file));
@@ -160,10 +160,28 @@ test("Offline-Datei enthält Anwendung und Daten ohne externe Skripte oder Stile
 });
 
 test("Jede Ansicht hat ein verständliches Hilfethema",()=>{
- const topics=require("./help.json");
+ const topics=require("./docs/help/topics.json");
  assert.deepEqual(Object.keys(topics),["weltuhr","stoppuhr","timer","wecker","kalender","ferien"]);
  for(const topic of Object.values(topics)){
   assert.ok(topic.title&&topic.intro&&topic.note);
   assert.ok(topic.steps.length>=3&&topic.steps.every(step=>typeof step==="string"&&step.length>20));
  }
+});
+
+test("Die Timer-Hilfe enthält dasselbe lokale Bild online und in der Offline-Datei",()=>{
+ const topics=require("./docs/help/topics.json");
+ const html=require("./scripts/build-offline.js").buildOffline();
+ const json=html.match(/<script type="application\/json" id="offline-help-data">([\s\S]+?)<\/script>/);
+ assert.ok(json);
+ const offlineTopics=JSON.parse(json[1]);
+ assert.ok(topics.timer.images.length>0);
+ for(const [key,topic] of Object.entries(offlineTopics)){
+  for(const image of topic.images||[]){
+   assert.ok(image.alt&&image.caption&&image.width>0&&image.height>0);
+   const asset=require("node:fs").readFileSync(require("node:path").join(__dirname,"docs/help/images",image.file));
+   assert.equal(image.src,"data:image/webp;base64,"+asset.toString("base64"),key);
+   delete image.src;
+  }
+ }
+ assert.deepEqual(offlineTopics,topics);
 });
