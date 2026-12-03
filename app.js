@@ -1,12 +1,14 @@
 "use strict";
+const lang=typeof module!=="undefined"?require("./i18n.js"):ZeitLanguage;
+const {en,locale,t,pick}=lang;
 const sky=typeof module!=="undefined"?require("./calendar-sky.js"):CalendarSky;
-const regions={BW:"Baden-Württemberg",BY:"Bayern",BE:"Berlin",BB:"Brandenburg",HB:"Bremen",HH:"Hamburg",HE:"Hessen",MV:"Mecklenburg-Vorpommern",NI:"Niedersachsen",NW:"Nordrhein-Westfalen",RP:"Rheinland-Pfalz",SL:"Saarland",SN:"Sachsen",ST:"Sachsen-Anhalt",SH:"Schleswig-Holstein",TH:"Thüringen"};
-const cities={"Europe/Berlin":"Berlin","Europe/London":"London","Europe/Paris":"Paris","Europe/Istanbul":"Istanbul","Europe/Zurich":"Zürich","Europe/Vienna":"Wien","America/New_York":"New York","America/Los_Angeles":"Los Angeles","America/Sao_Paulo":"São Paulo","Africa/Johannesburg":"Johannesburg","Asia/Dubai":"Dubai","Asia/Kolkata":"Neu-Delhi","Asia/Singapore":"Singapur","Asia/Tokyo":"Tokio","Asia/Seoul":"Seoul","Australia/Sydney":"Sydney","Pacific/Auckland":"Auckland","UTC":"UTC"};
+const regions={BW:"Baden-Württemberg",BY:t("Bayern"),BE:"Berlin",BB:"Brandenburg",HB:"Bremen",HH:"Hamburg",HE:t("Hessen"),MV:t("Mecklenburg-Vorpommern"),NI:t("Niedersachsen"),NW:t("Nordrhein-Westfalen"),RP:t("Rheinland-Pfalz"),SL:"Saarland",SN:t("Sachsen"),ST:t("Sachsen-Anhalt"),SH:"Schleswig-Holstein",TH:t("Thüringen")};
+const cities={"Europe/Berlin":"Berlin","Europe/London":"London","Europe/Paris":"Paris","Europe/Istanbul":"Istanbul","Europe/Zurich":"Zürich","Europe/Vienna":t("Wien"),"America/New_York":"New York","America/Los_Angeles":"Los Angeles","America/Sao_Paulo":"São Paulo","Africa/Johannesburg":"Johannesburg","Asia/Dubai":"Dubai","Asia/Kolkata":t("Neu-Delhi"),"Asia/Singapore":t("Singapur"),"Asia/Tokyo":t("Tokio"),"Asia/Seoul":"Seoul","Australia/Sydney":"Sydney","Pacific/Auckland":"Auckland","UTC":"UTC"};
 const testedZones=new Map();
 function validZone(z){
  if(typeof z!=="string"||z.length>65||z!=="UTC"&&!/^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+){1,2}$/.test(z))return false;
  if(testedZones.has(z))return testedZones.get(z);
- let ok=false;try{new Intl.DateTimeFormat("de-DE",{timeZone:z});ok=true;}catch{}
+ let ok=false;try{new Intl.DateTimeFormat(locale,{timeZone:z});ok=true;}catch{}
  if(testedZones.size>=600)testedZones.clear();
  testedZones.set(z,ok);return ok;
 }
@@ -29,7 +31,7 @@ const key=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const localDay=(y,m,d)=>new Date(y,m,d,12);
 function span(ms,precise=false){
  const v=Math.max(0,ms),s=precise?Math.floor(v/1000):Math.ceil(v/1000);
- return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(pad).join(":")+(precise?","+pad(Math.floor(v/10)%100):"");
+ return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(pad).join(":")+(precise?pick(",",".")+pad(Math.floor(v/10)%100):"");
 }
 function easter(y){
  const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),q=h+l-7*m+114;
@@ -37,19 +39,19 @@ function easter(y){
 }
 function holidays(y,region){
  if(y<2026||y>2035)return {};
- const t={},fixed=(m,d,n)=>{t[key(localDay(y,m-1,d))]=n;};
+ const dates={},fixed=(m,d,n)=>{dates[key(localDay(y,m-1,d))]=n;};
  const add=(when,states,m,d,n)=>{if(states.includes(when))fixed(m,d,n);};
- const es=easter(y),rel=(d,n)=>{t[key(localDay(y,es.getMonth(),es.getDate()+d))]=n;};
- fixed(1,1,"Neujahr");fixed(5,1,"Tag der Arbeit");fixed(10,3,"Tag der Deutschen Einheit");fixed(12,25,"1. Weihnachtstag");fixed(12,26,"2. Weihnachtstag");
- rel(-2,"Karfreitag");rel(1,"Ostermontag");rel(39,"Christi Himmelfahrt");rel(50,"Pfingstmontag");
- if(region==="BB"){rel(0,"Ostersonntag");rel(49,"Pfingstsonntag");}
- if(["BW","BY","HE","NW","RP","SL"].includes(region))rel(60,"Fronleichnam");
- add(region,["BW","BY","ST"],1,6,"Heilige Drei Könige");add(region,["BE","MV"],3,8,"Internationaler Frauentag");
- add(region,["SL"],8,15,"Mariä Himmelfahrt");add(region,["TH"],9,20,"Weltkindertag");
- add(region,["BB","HB","HH","MV","NI","SN","ST","SH","TH"],10,31,"Reformationstag");
- add(region,["BW","BY","NW","RP","SL"],11,1,"Allerheiligen");
- if(region==="SN"){const d=localDay(y,10,22);d.setDate(22-((d.getDay()+4)%7));t[key(d)]="Buß- und Bettag";}
- return t;
+ const es=easter(y),rel=(d,n)=>{dates[key(localDay(y,es.getMonth(),es.getDate()+d))]=n;};
+ fixed(1,1,t("Neujahr"));fixed(5,1,t("Tag der Arbeit"));fixed(10,3,t("Tag der Deutschen Einheit"));fixed(12,25,t("1. Weihnachtstag"));fixed(12,26,t("2. Weihnachtstag"));
+ rel(-2,t("Karfreitag"));rel(1,t("Ostermontag"));rel(39,t("Christi Himmelfahrt"));rel(50,t("Pfingstmontag"));
+ if(region==="BB"){rel(0,t("Ostersonntag"));rel(49,t("Pfingstsonntag"));}
+ if(["BW","BY","HE","NW","RP","SL"].includes(region))rel(60,t("Fronleichnam"));
+ add(region,["BW","BY","ST"],1,6,t("Heilige Drei Könige"));add(region,["BE","MV"],3,8,t("Internationaler Frauentag"));
+ add(region,["SL"],8,15,t("Mariä Himmelfahrt"));add(region,["TH"],9,20,t("Weltkindertag"));
+ add(region,["BB","HB","HH","MV","NI","SN","ST","SH","TH"],10,31,t("Reformationstag"));
+ add(region,["BW","BY","NW","RP","SL"],11,1,t("Allerheiligen"));
+ if(region==="SN"){const d=localDay(y,10,22);d.setDate(22-((d.getDay()+4)%7));dates[key(d)]=t("Buß- und Bettag");}
+ return dates;
 }
 function nextAlarm(now,hh,mm){
  const d=new Date(now);d.setHours(hh,mm,0,0);
@@ -98,7 +100,8 @@ function validShare(view,v){
 }
 function makeShareURL(href,view,values){
  if(!validShare(view,values))return null;
- const u=new URL(href);u.search="";
+ const u=new URL(href),language=u.searchParams.get("lang");u.search="";
+ if(language==="en")u.searchParams.set("lang","en");
  const serialized=JSON.stringify([1,values]);
  if(serialized.length>shareLimit)return null;
  const bytes=new TextEncoder().encode(serialized);
@@ -117,11 +120,15 @@ function readShare(href,view){
 }
 if(typeof module!=="undefined")module.exports={regions,easter,holidays,nextAlarm,span,key,stepTime,timeFlingSteps,makeShareURL,readShare,pendingAlarmTimes,validZone,utcOffset,utcLabel};
 if(typeof document!=="undefined"){
+ lang.apply();
+ if(en)document.querySelector("link[rel=canonical]").href="https://4m3projects.github.io/zeit4m3/?lang=en";
  const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
  const el=(tag,txt,cls)=>{const a=document.createElement(tag);if(txt)a.textContent=txt;if(cls)a.className=cls;return a;};
  const set=(sel,s)=>{const a=$(sel);if(a.textContent!==s)a.textContent=s;};
  const offlineCopy=document.documentElement.hasAttribute("data-offline");
- const shareBase=offlineCopy?"https://4m3projects.github.io/zeit4m3/":location.href;
+ const shareBase=offlineCopy?lang.url("https://4m3projects.github.io/zeit4m3/",en?"en":"de").href:location.href;
+ const offlineDownload=$("#offline-confirm");
+ if(en&&!offlineCopy)offlineDownload.href=lang.url(offlineDownload.href,"en").href;
  const utilityDock=$("#utility-dock");
  $("#offline-copy-note").hidden=!offlineCopy;$("#offline-save").hidden=offlineCopy;
  const offlineDialog=$("#offline-dialog");
@@ -218,12 +225,12 @@ if(typeof document!=="undefined"){
  }
  let saved={};try{saved=JSON.parse(localStorage.getItem("zeit4m3:v1"))||{};}catch{}
  function save(){try{localStorage.setItem("zeit4m3:v1",JSON.stringify(saved));}catch{}}
- const views={weltuhr:"Weltuhr",stoppuhr:"Stoppuhr",timer:"Timer",wecker:"Wecker",kalender:"Kalender",ferien:"Ferien"};
+ const views={weltuhr:t("Weltuhr"),stoppuhr:t("Stoppuhr"),timer:"Timer",wecker:t("Wecker"),kalender:t("Kalender"),ferien:t("Ferien")};
  let mode="weltuhr";
  const helpDialog=$("#help-dialog"),helpSelect=$("#help-topic"),helpOpen=$("#help-open");
  const helpState=$("#help-state"),helpContent=$("#help-content"),helpRetry=$("#help-retry");
  let helpData=null,helpRequest=null;
- helpSelect.replaceChildren(...Object.entries(views).map(([id,title])=>new Option(id==="ferien"?"Ferienübersicht":title,id)));
+ helpSelect.replaceChildren(...Object.entries(views).map(([id,title])=>new Option(id==="ferien"?t("Ferienübersicht"):title,id)));
  function helpStatus(message,retry=false){
   helpState.textContent=message;
   helpState.hidden=!message;helpContent.hidden=Boolean(message);helpRetry.hidden=!retry;
@@ -252,7 +259,7 @@ if(typeof document!=="undefined"){
   if(!helpData)return;
   const topic=helpData[helpSelect.value];
   if(!topic||typeof topic.title!=="string"||!Array.isArray(topic.steps)){
-   helpStatus("Für diese Ansicht ist noch keine Hilfe verfügbar.");return;
+   helpStatus(t("Für diese Ansicht ist noch keine Hilfe verfügbar."));return;
   }
   set("#help-topic-title",topic.title);
   set("#help-intro",topic.intro);
@@ -265,10 +272,10 @@ if(typeof document!=="undefined"){
  function loadHelp(){
   if(helpData){showHelpTopic();return;}
   if(helpRequest)return;
-  helpStatus("Die Hilfe wird geladen …");
-  helpRequest=appData("offline-help-data","docs/help/topics.json").then(data=>{
+  helpStatus(t("Die Hilfe wird geladen …"));
+  helpRequest=appData(en?"offline-help-data-en":"offline-help-data",en?"docs/help/topics.en.json":"docs/help/topics.json").then(data=>{
    helpData=data;showHelpTopic();
-  }).catch(()=>helpStatus("Die Hilfe konnte nicht geladen werden.",true)).finally(()=>{helpRequest=null;});
+  }).catch(()=>helpStatus(t("Die Hilfe konnte nicht geladen werden."),true)).finally(()=>{helpRequest=null;});
  }
  function openHelp(){
   if(helpDialog.open)return;
@@ -309,7 +316,7 @@ if(typeof document!=="undefined"){
  window.addEventListener("hashchange",()=>{importShare();route();openLinkedHelp();window.scrollTo(0,0);});
  const formats=new Map();
  function fmt(zone,kind){
-  const k=zone+kind;if(!formats.has(k))formats.set(k,new Intl.DateTimeFormat("de-DE",{
+  const k=zone+kind;if(!formats.has(k))formats.set(k,new Intl.DateTimeFormat(locale,{
    ...(zone?{timeZone:zone}:{}),...(kind==="time"?{hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}:
    kind==="date"?{weekday:"long",day:"numeric",month:"long",year:"numeric"}:{timeZoneName:"shortOffset",hour:"numeric"})
   }));return formats.get(k);
@@ -320,8 +327,8 @@ if(typeof document!=="undefined"){
  function renderCities(){
   display=new Map();
   const picker=$("#zone"),oldValue=picker.value;
-  const sort=(a,b)=>zoneName(a).localeCompare(zoneName(b),"de");
-  const groups=[["Häufig gewählt",Object.keys(cities)],["Weitere Zeitzonen",[...mapZones.keys()].filter(z=>!Object.hasOwn(cities,z))]];
+  const sort=(a,b)=>zoneName(a).localeCompare(zoneName(b),locale);
+  const groups=[[t("Häufig gewählt"),Object.keys(cities)],[t("Weitere Zeitzonen"),[...mapZones.keys()].filter(z=>!Object.hasOwn(cities,z))]];
   picker.replaceChildren();
   for(const [name,zones] of groups){
    const options=zones.filter(z=>!selected.includes(z)).sort(sort).map(z=>new Option(zoneName(z),z));
@@ -331,8 +338,8 @@ if(typeof document!=="undefined"){
   $("#zone-form button").disabled=!$("#zone").options.length;
   const list=$("#zones");list.replaceChildren();
   selected.forEach(z=>{
-   const card=el("article"),head=el("div","","city-head"),remove=el("button","Entfernen","remove");
-   remove.type="button";remove.setAttribute("aria-label",zoneName(z)+" entfernen");
+   const card=el("article"),head=el("div","","city-head"),remove=el("button",t("Entfernen"),"remove");
+   remove.type="button";remove.setAttribute("aria-label",zoneName(z)+t(" entfernen"));
    remove.addEventListener("click",()=>{selected=selected.filter(x=>x!==z);saved.cities=selected;save();renderCities();$("#zone").focus();});
    head.append(el("h3",zoneName(z)),remove);
    const reading=el("p","","digits"),date=el("p","","hint");card.append(head,reading,date);list.append(card);display.set(z,[reading,date]);
@@ -364,7 +371,7 @@ if(typeof document!=="undefined"){
    $("#map-areas").append(frag);mapState="loaded";$("#map-status").hidden=true;
    $("#map-in").disabled=false;
    renderCities();
-  }).catch(()=>{mapState="failed";set("#map-status","Die Karte konnte nicht geladen werden. Die Städteauswahl funktioniert weiterhin.");});
+  }).catch(()=>{mapState="failed";set("#map-status",t("Die Karte konnte nicht geladen werden. Die Städteauswahl funktioniert weiterhin."));});
  }
  function syncMapSelection(){
   if(!mapZone)return;
@@ -372,7 +379,7 @@ if(typeof document!=="undefined"){
   set("#map-zone-name",zoneName(mapZone));
   const added=selected.includes(mapZone);
   $("#map-add").disabled=added;
-  set("#map-add",added?"Schon hinzugefügt":"Zur Weltuhr hinzufügen");
+  set("#map-add",added?t("Schon hinzugefügt"):t("Zur Weltuhr hinzufügen"));
  }
  function filterMap(){
   const matching=[];
@@ -386,11 +393,11 @@ if(typeof document!=="undefined"){
   $("#map-offset-zones-label").hidden=mapOffset===null;
   if(key!==mapRegionsSignature){
    mapRegionsSignature=key;
-   picker.replaceChildren(new Option("Region auswählen …",""),...matching.sort((a,b)=>zoneName(a).localeCompare(zoneName(b),"de")).map(z=>new Option(zoneName(z),z)));
+   picker.replaceChildren(new Option(t("Region auswählen …"),""),...matching.sort((a,b)=>zoneName(a).localeCompare(zoneName(b),locale)).map(z=>new Option(zoneName(z),z)));
   }
   picker.value=matching.includes(mapZone)?mapZone:"";
-  set("#map-offset-status",mapOffset===null?"Alle Zeitzonen sind sichtbar."
-   :utcLabel(mapOffset)+" · "+matching.length+(matching.length===1?" Region hervorgehoben.":" Regionen hervorgehoben."));
+  set("#map-offset-status",mapOffset===null?t("Alle Zeitzonen sind sichtbar.")
+   :utcLabel(mapOffset)+" · "+matching.length+(matching.length===1?t(" Region hervorgehoben."):t(" Regionen hervorgehoben.")));
  }
  function renderOffsetLegend(){
   const values=[...new Set(zoneOffsets.values())].sort((a,b)=>a-b),signature=values.join(",");
@@ -399,7 +406,7 @@ if(typeof document!=="undefined"){
    legendSignature=signature;offsetButtons.clear();
    const panel=$("#map-offsets");panel.replaceChildren();
    for(const n of [null,...values]){
-    const b=el("button",n===null?"Alle":utcLabel(n),"map-offset");
+    const b=el("button",n===null?t("Alle"):utcLabel(n),"map-offset");
     b.type="button";
     if(n!==null){const swatch=el("span","","map-swatch");swatch.style.backgroundColor=zoneColor(n);swatch.setAttribute("aria-hidden","true");b.prepend(swatch);}
     b.addEventListener("click",()=>{mapOffset=mapOffset===n?null:n;filterMap();});
@@ -471,7 +478,7 @@ if(typeof document!=="undefined"){
  $("#map-out").addEventListener("click",()=>zoomMap(mapZoom-1));
  $("#map-in").addEventListener("click",()=>zoomMap(mapZoom+1));
  $("#map-reset").addEventListener("click",()=>zoomMap(1));
- set("#local-zone",Intl.DateTimeFormat().resolvedOptions().timeZone||"Gerätezeit");
+ set("#local-zone",Intl.DateTimeFormat().resolvedOptions().timeZone||t("Gerätezeit"));
  let lastClock=0;
  function clock(){
   const n=new Date();lastClock=n.getTime();set("#local-time",fmt("","time").format(n));set("#local-date",fmt("","date").format(n));
@@ -527,11 +534,11 @@ if(typeof document!=="undefined"){
   const sound=playSignal(kind,wantLoop,()=>{
    if(signal.sound!==sound)return;
    signal.sound=null;
-   button.textContent="Schließen";
+   button.textContent=t("Schließen");
    });
   signal.sound=sound;
-  set("#alert-"+kind+"-text",sound?message:message+" Der Browser konnte keinen Ton abspielen.");
-  button.textContent=sound?"Ton ausschalten":"Schließen";
+  set("#alert-"+kind+"-text",sound?message:message+t(" Der Browser konnte keinen Ton abspielen."));
+  button.textContent=sound?t("Ton ausschalten"):t("Schließen");
   $("#alert-"+kind).hidden=false;
  }
  for(const kind of Object.keys(signals)){
@@ -551,11 +558,11 @@ if(typeof document!=="undefined"){
   $("#dismiss-"+kind).addEventListener("click",()=>stopSignal(kind));
   $("#"+kind+"-test").addEventListener("click",async()=>{
    const status="#"+kind+"-test-state";
-   if(Object.values(signals).some(s=>s.sound)){set(status,"Schalte zuerst den laufenden Signalton aus.");return;}
+   if(Object.values(signals).some(s=>s.sound)){set(status,t("Schalte zuerst den laufenden Signalton aus."));return;}
    stopPreview();const version=previewVersion;set(status,"");
    const ready=await enableAudio();
    if(version!==previewVersion)return;
-   if(!ready||!(preview=playSignal(kind,false,()=>{if(version===previewVersion)preview=null;})))set(status,"Der Browser konnte den Ton nicht freigeben.");
+   if(!ready||!(preview=playSignal(kind,false,()=>{if(version===previewVersion)preview=null;})))set(status,t("Der Browser konnte den Ton nicht freigeben."));
   });
  }
  let sw=null,swAccum=0,lapTimes=[],usingSharedHistory=false;
@@ -563,36 +570,36 @@ if(typeof document!=="undefined"){
  const labelInput=$("#stop-label");
  function updateLabelSummary(){
   const name=stopLabel(labelInput.value);
-  set("#stop-label-summary",name?"Beschriftung: "+name:"Beschriftung hinzufügen");
+  set("#stop-label-summary",name?t("Beschriftung: ")+name:t("Beschriftung hinzufügen"));
  }
  labelInput.addEventListener("input",updateLabelSummary);
  const elapsed=()=>swAccum+(sw===null?0:performance.now()-sw);
  const ticks=ms=>Math.max(0,Math.floor(ms/10));
  function stop(){
-  set("#stop-read",span(elapsed(),true));set("#stop-start",sw===null?swAccum?"Weiter":"Start":"Pause");
+  set("#stop-read",span(elapsed(),true));set("#stop-start",sw===null?swAccum?t("Weiter"):"Start":"Pause");
   $("#stop-lap").disabled=sw===null;
   $("#stop-reset").disabled=sw===null&&!swAccum;
  }
  function lapItem(allTimes,i){
   const at=allTimes[i],before=i?allTimes[i-1]:0;
-  const node=el("li",span((at-before)*10,true)+" · Gesamt "+span(at*10,true));
+  const node=el("li",span((at-before)*10,true)+t(" · Gesamt ")+span(at*10,true));
   node.value=i+1;return node;
  }
  function renderLaps(){
   $("#laps").replaceChildren(...lapTimes.map((_,i)=>lapItem(lapTimes,i)).reverse());
  }
  function renderStopHistory(){
-  const list=$("#stop-history-list"),date=new Intl.DateTimeFormat("de-DE",{dateStyle:"medium",timeStyle:"short"});
+  const list=$("#stop-history-list"),date=new Intl.DateTimeFormat(locale,{dateStyle:"medium",timeStyle:"short"});
   list.replaceChildren();
   for(const [i,run] of stopHistory.entries()){
    const [stamp,total,rounds,name]=run;
    const row=el("li"),box=el("details"),sum=el("summary"),caption=el("span",name,"run-label");
    caption.hidden=!name;
-   sum.append(el("strong",span(total*10,true)),el("span",date.format(stamp)+" · "+rounds.length+(rounds.length===1?" Runde":" Runden"),"hint"),caption);
+   sum.append(el("strong",span(total*10,true)),el("span",date.format(stamp)+" · "+rounds.length+(rounds.length===1?t(" Runde"):t(" Runden")),"hint"),caption);
    box.append(sum);
    if(rounds.length){const ordered=el("ol");rounds.forEach((_,i)=>ordered.append(lapItem(rounds,i)));box.append(ordered);}
-   else box.append(el("p","Keine Runden erfasst.","hint"));
-   const form=el("form","","stop-label-editor"),label=el("label","Beschriftung"),input=el("input"),commit=el("button","Speichern");
+   else box.append(el("p",t("Keine Runden erfasst."),"hint"));
+   const form=el("form","","stop-label-editor"),label=el("label",t("Beschriftung")),input=el("input"),commit=el("button",t("Speichern"));
    input.id="stop-history-label-"+i;input.type="text";input.maxLength=stopLabelLimit;input.value=name??"";
    label.htmlFor=input.id;label.append(input);commit.type="submit";
    form.append(label,commit);box.append(form);
@@ -600,7 +607,7 @@ if(typeof document!=="undefined"){
     e.preventDefault();const name=stopLabel(input.value);input.value=name;
     if(name)run[3]=name;else run.length=3;
     caption.textContent=name;caption.hidden=!name;
-    if(saveStopHistory())set("#stop-history-state",name?"Beschriftung gespeichert.":"Beschriftung entfernt.");
+    if(saveStopHistory())set("#stop-history-state",name?t("Beschriftung gespeichert."):t("Beschriftung entfernt."));
    });
    row.append(box);list.append(row);
   }
@@ -611,7 +618,7 @@ if(typeof document!=="undefined"){
   if(usingSharedHistory)return true;
   saved.stopHistory=stopHistory;
   try{localStorage.setItem("zeit4m3:v1",JSON.stringify(saved));set("#stop-history-state","");return true;}
-  catch{set("#stop-history-state","Der Verlauf konnte nicht dauerhaft gespeichert werden. Er bleibt in diesem Tab sichtbar.");return false;}
+  catch{set("#stop-history-state",t("Der Verlauf konnte nicht dauerhaft gespeichert werden. Er bleibt in diesem Tab sichtbar."));return false;}
  }
  $("#stop-start").addEventListener("click",()=>{if(sw!==null){swAccum=elapsed();sw=null;}else sw=performance.now();stop();});
  $("#stop-reset").addEventListener("click",()=>{
@@ -635,7 +642,7 @@ if(typeof document!=="undefined"){
  const alarms=new Map();
  let needsAlarmAudio=false;
  function syncAlarmUnlock(){
-  $("#alarm-audio-notice").hidden=!needsAlarmAudio||!alarms.size;
+  $("#alarm-audio-notice").hidden=!needsAlarmAudio||(!alarms.size&&timerEnd===null);
   fitUtilityDock();
  }
  function saveAlarms(){
@@ -649,18 +656,18 @@ if(typeof document!=="undefined"){
   for(const time of restored)addAlarm(time,now);
   if(restored.length){
    needsAlarmAudio=true;syncAlarmUnlock();
-   set("#alarm-state",restored.length===1?"1 Wecker läuft weiter.":restored.length+" Wecker laufen weiter.");
+   set("#alarm-state",restored.length===1?t("1 Wecker läuft weiter."):restored.length+t(" Wecker laufen weiter."));
   }
   saveAlarms();
  }
  $("#alarm-audio-enable").addEventListener("click",async()=>{
   if(!await enableAudio()){
-   set("#alarm-audio-text","Der Browser hat den Weckton nicht freigegeben. Du kannst es erneut versuchen.");
+   set("#alarm-audio-text",t("Der Browser hat den Weckton nicht freigegeben. Du kannst es erneut versuchen."));
    fitUtilityDock();
   }
  });
- const alarmClock=new Intl.DateTimeFormat("de-DE",{hour:"2-digit",minute:"2-digit"});
- const alarmDate=new Intl.DateTimeFormat("de-DE",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+ const alarmClock=new Intl.DateTimeFormat(locale,{hour:"2-digit",minute:"2-digit"});
+ const alarmDate=new Intl.DateTimeFormat(locale,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
  const durationFields=["hours","minutes","seconds"].map(id=>$("#"+id)),preset=$("#timer-preset");
  const alarmFields=[$("#alarm-hours"),$("#alarm-minutes")];
  for(const input of all("[data-time-part]")){
@@ -670,7 +677,7 @@ if(typeof document!=="undefined"){
    input.dispatchEvent(new Event("input",{bubbles:true}));
   };
   const keys=el("div","","time-keys");
-  for(const [delta,label,sign] of [[-1,"verringern","−"],[1,"erhöhen","+"]]){
+  for(const [delta,label,sign] of [[-1,t("verringern"),"−"],[1,t("erhöhen"),"+"]]){
    const button=el("button",sign);
    button.type="button";button.setAttribute("aria-label",name+" "+label);
    let delay,interval,pointer=null,repeated=false;
@@ -785,40 +792,40 @@ if(typeof document!=="undefined"){
  function timer(){
   set("#timer-read",span(timerEnd===null?remaining??inputMS():timerEnd-Date.now()));
   $("#timer-pause").disabled=timerEnd===null&&!(remaining>0);
-  set("#timer-pause",timerEnd===null&&remaining>0?"Fortsetzen":"Pause");
+  set("#timer-pause",timerEnd===null&&remaining>0?t("Fortsetzen"):"Pause");
  }
- function audioStatus(target,text){set(target,text);enableAudio().then(ok=>{if(!ok&&$(target).textContent===text)set(target,text+" Ton nicht freigegeben.");});}
- $("#timer-form").addEventListener("submit",e=>{e.preventDefault();const ms=inputMS();if(ms<=0){set("#timer-state","Gib eine Dauer größer als null ein.");return;}
-  rememberDuration();stopPreview();stopSignal("timer");timerEnd=Date.now()+ms;remaining=null;timer();audioStatus("#timer-state","Timer läuft.");});
+ function audioStatus(target,text){set(target,text);enableAudio().then(ok=>{if(!ok&&$(target).textContent===text)set(target,text+t(" Ton nicht freigegeben."));});}
+ $("#timer-form").addEventListener("submit",e=>{e.preventDefault();const ms=inputMS();if(ms<=0){set("#timer-state",t("Gib eine Dauer größer als null ein."));return;}
+  rememberDuration();stopPreview();stopSignal("timer");timerEnd=Date.now()+ms;remaining=null;timer();audioStatus("#timer-state",t("Timer läuft."));});
  $("#timer-pause").addEventListener("click",()=>{
-  if(timerEnd!==null){remaining=Math.max(0,timerEnd-Date.now());timerEnd=null;set("#timer-state","Timer pausiert.");}
-  else if(remaining>0){timerEnd=Date.now()+remaining;remaining=null;audioStatus("#timer-state","Timer läuft.");}timer();
+  if(timerEnd!==null){remaining=Math.max(0,timerEnd-Date.now());timerEnd=null;syncAlarmUnlock();set("#timer-state",t("Timer pausiert."));}
+  else if(remaining>0){timerEnd=Date.now()+remaining;remaining=null;audioStatus("#timer-state",t("Timer läuft."));}timer();
  });
- $("#timer-reset").addEventListener("click",()=>{timerEnd=null;remaining=null;stopSignal("timer");set("#timer-state","");timer();});
+ $("#timer-reset").addEventListener("click",()=>{timerEnd=null;remaining=null;stopSignal("timer");syncAlarmUnlock();set("#timer-state","");timer();});
  function alarmDay(target,now){
   const n=new Date(now),later=new Date(n);
   later.setDate(n.getDate()+1);
   const day=key(new Date(target));
-  return day===key(n)?"Heute":day===key(later)?"Morgen":"";
+  return day===key(n)?t("Heute"):day===key(later)?t("Morgen"):"";
  }
  function alarmPreview(now){
   if(!alarmFields.every(f=>f.validity.valid)){set("#alarm-preview","");return;}
   const [h,m]=alarmFields.map(f=>Number(f.value)),target=+nextAlarm(now,h,m);
   const relative=alarmDay(target,now);
-  set("#alarm-preview","Klingelt beim Hinzufügen: "+(relative?relative+", ":"")+alarmDate.format(target)+", "+alarmClock.format(target)+" Uhr.");
+  set("#alarm-preview",t("Klingelt beim Hinzufügen: ")+(relative?relative+", ":"")+alarmDate.format(target)+", "+alarmClock.format(target)+t(" Uhr."));
  }
  function addAlarm(target,now){
-  const row=el("li","","alarm-entry"),info=el("div"),clock=el("strong",alarmClock.format(target)+" Uhr","alarm-time");
-  const date=el("p","","hint"),count=el("p","Noch "+span(target-now),"alarm-count");
+  const row=el("li","","alarm-entry"),info=el("div"),clock=el("strong",alarmClock.format(target)+t(" Uhr"),"alarm-time");
+  const date=el("p","","hint"),count=el("p",t("Noch ")+span(target-now),"alarm-count");
   count.setAttribute("role","timer");
   row.tabIndex=-1;
   info.append(clock,date,count);
-  const remove=el("button","Entfernen");
-  remove.type="button";remove.setAttribute("aria-label","Wecker um "+alarmClock.format(target)+" Uhr entfernen");
+  const remove=el("button",t("Entfernen"));
+  remove.type="button";remove.setAttribute("aria-label",pick("Wecker um "+alarmClock.format(target)+" Uhr entfernen","Remove alarm at "+alarmClock.format(target)));
   remove.addEventListener("click",()=>{
    const sibling=row.nextElementSibling?.querySelector("button")||row.previousElementSibling?.querySelector("button");
    alarms.delete(target);row.remove();$("#alarm-empty").hidden=alarms.size>0;saveAlarms();syncAlarmUnlock();
-   set("#alarm-state","Wecker um "+alarmClock.format(target)+" Uhr entfernt.");
+   set("#alarm-state",pick("Wecker um "+alarmClock.format(target)+" Uhr entfernt.","Alarm at "+alarmClock.format(target)+" removed."));
    (sibling||$("#alarm-list-heading")).focus();
   });
   row.append(info,remove);
@@ -841,7 +848,7 @@ if(typeof document!=="undefined"){
   alarmPreview(now);
   for(const [target,{date,count}] of alarms){
    const relative=alarmDay(target,now);
-   const dateText=(relative?relative+" · ":"")+alarmDate.format(target),remainingText="Noch "+span(target-now);
+   const dateText=(relative?relative+" · ":"")+alarmDate.format(target),remainingText=t("Noch ")+span(target-now);
    if(date.textContent!==dateText)date.textContent=dateText;
    if(count.textContent!==remainingText)count.textContent=remainingText;
   }
@@ -850,26 +857,26 @@ if(typeof document!=="undefined"){
   const now=new Date(Date.now());
   alarmFields[0].value=pad(now.getHours());alarmFields[1].value=pad(now.getMinutes());
   rememberAlarm();
-  set("#alarm-state","Aktuelle Uhrzeit übernommen. Noch kein neuer Wecker gestellt.");
+  set("#alarm-state",t("Aktuelle Uhrzeit übernommen. Noch kein neuer Wecker gestellt."));
  });
  $("#alarm-form").addEventListener("submit",e=>{
   e.preventDefault();if(!alarmFields.every(f=>f.validity.valid))return;
   const [h,m]=alarmFields.map(f=>Number(f.value)),now=Date.now(),target=+nextAlarm(now,h,m);
   const existing=alarms.get(target);
-  if(existing){set("#alarm-state","Für "+alarmClock.format(target)+" Uhr ist schon ein Wecker gestellt.");revealAlarm(existing.row);return;}
+  if(existing){set("#alarm-state",pick("Für "+alarmClock.format(target)+" Uhr ist schon ein Wecker gestellt.","An alarm is already set for "+alarmClock.format(target)+"."));revealAlarm(existing.row);return;}
   rememberAlarm();stopPreview();const row=addAlarm(target,now);
-  audioStatus("#alarm-state","Wecker für "+alarmClock.format(target)+" Uhr hinzugefügt."+(saveAlarms()?"":" Dieser Browser speichert ihn nicht beim Neuladen."));
+  audioStatus("#alarm-state",pick("Wecker für "+alarmClock.format(target)+" Uhr hinzugefügt.","Alarm set for "+alarmClock.format(target)+".")+(saveAlarms()?"":t(" Dieser Browser speichert ihn nicht beim Neuladen.")));
   revealAlarm(row);
  });
  let lastAlarmSecond=-1;
  function tick(){
   const n=Date.now();if(mode==="weltuhr"&&Math.floor(n/1000)!==Math.floor(lastClock/1000))clock();
-  if(timerEnd!==null&&n>=timerEnd){timerEnd=null;remaining=0;set("#timer-state","Timer abgelaufen.");signalEnded("timer","Der Timer ist abgelaufen.");}
+  if(timerEnd!==null&&n>=timerEnd){timerEnd=null;remaining=0;set("#timer-state",t("Timer abgelaufen."));syncAlarmUnlock();signalEnded("timer",t("Der Timer ist abgelaufen."));}
   const due=[...alarms.keys()].filter(t=>t<=n).sort((a,b)=>a-b);
   if(due.length){
    for(const target of due){alarms.get(target).row.remove();alarms.delete(target);}
    $("#alarm-empty").hidden=alarms.size>0;saveAlarms();syncAlarmUnlock();
-   const message=(due.length===1?"Weckzeit erreicht: ":"Weckzeiten erreicht: ")+due.map(t=>alarmClock.format(t)+" Uhr").join(", ")+".";
+   const message=(due.length===1?t("Weckzeit erreicht: "):t("Weckzeiten erreicht: "))+due.map(time=>alarmClock.format(time)+t(" Uhr")).join(", ")+".";
    set("#alarm-state",message);signalEnded("alarm",message);
   }
   if(mode==="wecker"&&Math.floor(n/1000)!==lastAlarmSecond){lastAlarmSecond=Math.floor(n/1000);updateAlarms(n);}
@@ -890,7 +897,7 @@ if(typeof document!=="undefined"){
  function renderFerien(){
   const years=schoolYears(),st=ferienRegion.value,list=$("#ferien-list"),src=$("#ferien-source");
   if(!years.length){
-   set("#ferien-status",schoolFailed?"Die Ferienübersicht konnte nicht geladen werden.":"Ferientermine werden geladen …");
+   set("#ferien-status",schoolFailed?t("Die Ferienübersicht konnte nicht geladen werden."):t("Ferientermine werden geladen …"));
    return;
   }
   ferienYear=chooseFerienYear(ferienRequestedYear??ferienYear??currentSchoolYear(),years);
@@ -898,23 +905,23 @@ if(typeof document!=="undefined"){
   const dataset=schoolArchive[ferienYear],entry=dataset.states[st];
   set("#holiday-title",regions[st]+" · "+ferienYear+"/"+(ferienYear+1));
   const missing=ferienRequestedYear!==null&&ferienRequestedYear!==ferienYear
-   ?"Für "+ferienRequestedYear+"/"+(ferienRequestedYear+1)+" liegen hier keine Termine vor. Angezeigt wird das nächstgelegene verfügbare Schuljahr.":"";
-  set("#ferien-status",missing||(entry.events.length?"":"Keine landesweiten Termine aufgeführt."));
+   ?pick("Für "+ferienRequestedYear+"/"+(ferienRequestedYear+1)+" liegen hier keine Termine vor. Angezeigt wird das nächstgelegene verfügbare Schuljahr.","No dates are available for "+ferienRequestedYear+"/"+(ferienRequestedYear+1)+". Showing the nearest available school year."):"";
+  set("#ferien-status",missing||(entry.events.length?"":t("Keine landesweiten Termine aufgeführt.")));
   list.replaceChildren();src.replaceChildren();
-  const format=new Intl.DateTimeFormat("de-DE",{dateStyle:"medium"});
+  const format=new Intl.DateTimeFormat(locale,{dateStyle:"medium"});
   for(const [a,b,name] of entry.events){
    const start=asDay(a),last=asDay(b);last.setDate(last.getDate()-1);
    const item=el("li","","ferien-item"),desc=el("div");
-   desc.append(el("strong",name),el("p",format.format(start)+(a===key(last)?"":" bis "+format.format(last)),"hint"));
-   const link=el("a","Im Kalender öffnen","ferien-open");
+   desc.append(el("strong",t(name)),el("p",format.format(start)+(a===key(last)?"":t(" bis ")+format.format(last)),"hint"));
+   const link=el("a",t("Im Kalender öffnen"),"ferien-open");
    const target=makeShareURL(shareBase,"kalender",[start.getFullYear(),start.getMonth(),a,st,true,true,moonToggle.checked,sunToggle.checked,skyPlace.value]);
    link.href=target?new URL(target).hash:"#kalender";
    item.append(desc,link);list.append(item);
   }
-  set("#ferien-movable",Number.isInteger(entry.movable)?"Die Übersicht nennt "+entry.movable+(entry.movable===1?" beweglichen Ferientag.":" bewegliche Ferientage.")+" Die konkreten Termine legt die Schule vor Ort fest.":"");
-  const link=el("a","Offizielle KMK-Übersicht (PDF) ↗");
+  set("#ferien-movable",Number.isInteger(entry.movable)?t("Die Übersicht nennt ")+entry.movable+(entry.movable===1?t(" beweglichen Ferientag."):t(" bewegliche Ferientage."))+t(" Die konkreten Termine legt die Schule vor Ort fest."):"");
+  const link=el("a",t("Offizielle KMK-Übersicht (PDF) ↗"));
   link.href=dataset.source;link.target="_blank";link.rel="noopener noreferrer";
-  src.append(link,document.createTextNode(" · Stand: "+dataset.version));
+  src.append(link,document.createTextNode(t(" · Stand: ")+dataset.version));
  }
  ferienRegion.replaceChildren(...Object.entries(regions).map(([z,n])=>new Option(n,z)));
  ferienRegion.value=typeof saved.ferienRegion==="string"&&Object.hasOwn(regions,saved.ferienRegion)?saved.ferienRegion:typeof saved.region==="string"&&Object.hasOwn(regions,saved.region)?saved.region:"NW";
@@ -936,7 +943,7 @@ if(typeof document!=="undefined"){
  $("#holidays").checked=saved.holidays!==false;$("#school").checked=saved.school!==false;
  const moonToggle=$("#show-moon"),sunToggle=$("#show-sun"),skyPlace=$("#sky-place");
  moonToggle.checked=saved.showMoon===true;sunToggle.checked=saved.showSun===true;
- skyPlace.replaceChildren(...Object.entries(sky.places).sort((a,b)=>a[1][0].localeCompare(b[1][0],"de")).map(([id,[name]])=>new Option(name,id)));
+ skyPlace.replaceChildren(...Object.entries(sky.places).sort((a,b)=>a[1][0].localeCompare(b[1][0],locale)).map(([id,[name]])=>new Option(t(name),id)));
  skyPlace.value=typeof saved.skyPlace==="string"&&Object.hasOwn(sky.places,saved.skyPlace)?saved.skyPlace:sky.regional[$("#region").value];
  let skyLoading=false,skyFailed=false;
  const moonCache=new Map();
@@ -950,7 +957,7 @@ if(typeof document!=="undefined"){
    script.addEventListener("error",()=>{skyLoading=false;skyFailed=true;if(mode==="kalender")calendar();});
    document.head.append(script);
   }
-  const status=enabled&&skyFailed?"Die astronomischen Daten konnten nicht geladen werden.":enabled&&skyLoading?"Astronomische Angaben werden geladen …":"";
+  const status=enabled&&skyFailed?t("Die astronomischen Daten konnten nicht geladen werden."):enabled&&skyLoading?t("Astronomische Angaben werden geladen …"):"";
   set("#sky-status",status);$("#sky-status").hidden=!status;
  }
  for(const [input,field] of [[moonToggle,"showMoon"],[sunToggle,"showSun"],[skyPlace,"skyPlace"]]){
@@ -967,18 +974,18 @@ if(typeof document!=="undefined"){
  }
  function dayEvents(k,region,map,periods){
   const h=$("#holidays").checked&&map[k];
-  const f=[...new Set(periods.filter(([a,b])=>k>=a&&k<b).map(r=>r[2]))];
+  const f=[...new Set(periods.filter(([a,b])=>k>=a&&k<b).map(r=>t(r[2])))];
   return {h,f};
  }
  function calendar(){
   setupSky();
   const y=shown.getFullYear(),m=shown.getMonth(),region=$("#region").value;
-  const grid=$("#days"),forms=new Intl.DateTimeFormat("de-DE",{month:"long",year:"numeric"}),days=new Intl.DateTimeFormat("de-DE",{dateStyle:"full"});
+  const grid=$("#days"),forms=new Intl.DateTimeFormat(locale,{month:"long",year:"numeric"}),days=new Intl.DateTimeFormat(locale,{dateStyle:"full"});
   set("#month",forms.format(shown));grid.replaceChildren();
   const map={...holidays(y-1,region),...holidays(y,region),...holidays(y+1,region)};
   const dayOffset=(shown.getDay()+6)%7,now=key(new Date()),moons=monthMoons(y,m,dayOffset);
   const periods=$("#school").checked&&schoolArchive?[y-1,y].flatMap(year=>schoolArchive[year]?.states[region]?.events??[]):[];
-  for(const n of ["Mo","Di","Mi","Do","Fr","Sa","So"])grid.append(el("span",n,"weekday"));
+  for(const n of [t("Mo"),t("Di"),t("Mi"),t("Do"),t("Fr"),t("Sa"),t("So")])grid.append(el("span",n,"weekday"));
   for(let i=0;i<42;i++){
    const d=localDay(y,m,1-dayOffset+i),k=key(d),events=dayEvents(k,region,map,periods),mark=moons.get(k),b=el("button","","day");
    b.type="button";b.dataset.day=k;b.setAttribute("aria-label",days.format(d)+[events.h,...events.f,mark?.name].filter(Boolean).map(s=>", "+s).join(""));
@@ -993,18 +1000,18 @@ if(typeof document!=="undefined"){
    const [yy,mm,dd]=activeDay.split("-").map(Number),events=dayEvents(activeDay,region,map,periods),out=$("#day-detail");
    out.replaceChildren(el("strong",days.format(localDay(yy,mm-1,dd))));
    const lines=[events.h,...events.f].filter(Boolean);
-   if(lines.length){const l=el("ul");lines.forEach(s=>l.append(el("li",s)));out.append(l);}else out.append(el("p","Keine eingeblendeten Termine für diesen Tag.","hint"));
+   if(lines.length){const l=el("ul");lines.forEach(s=>l.append(el("li",s)));out.append(l);}else out.append(el("p",t("Keine eingeblendeten Termine für diesen Tag."),"hint"));
    const engine=globalThis.Astronomy;
    if(engine&&(moonToggle.checked||sunToggle.checked)){
     const info=el("dl","","sky-details");
     const add=(name,value)=>info.append(el("dt",name),el("dd",value));
-    if(!sky.supported(activeDay))add("Astronomie","Verfügbar für 1900 bis 2100.");
+    if(!sky.supported(activeDay))add(t("Astronomie"),t("Verfügbar für 1900 bis 2100."));
     else {
-     if(moonToggle.checked)add("Mondphase",sky.moon(engine,activeDay,moons.get(activeDay)));
+     if(moonToggle.checked)add(t("Mondphase"),sky.moon(engine,activeDay,moons.get(activeDay)));
      if(sunToggle.checked){
       const sun=sky.sun(engine,activeDay,skyPlace.value);
-      if(sun){add("Sonnenaufgang · "+sun.name,sun.rise?sun.rise+" Uhr":"Nicht verfügbar");
-       add("Sonnenuntergang · "+sun.name,sun.set?sun.set+" Uhr":"Nicht verfügbar");}
+      if(sun){add(t("Sonnenaufgang · ")+t(sun.name),sun.rise?sun.rise+t(" Uhr"):t("Nicht verfügbar"));
+       add(t("Sonnenuntergang · ")+t(sun.name),sun.set?sun.set+t(" Uhr"):t("Nicht verfügbar"));}
      }
     }
     out.append(info);
@@ -1013,8 +1020,8 @@ if(typeof document!=="undefined"){
   detail();
   const years=schoolYears();
   const yr=m>=8?y:y-1;
-  set("#school-state",!$("#school").checked||!schoolArchive&&!schoolFailed?"":schoolFailed?"Die Ferienübersicht konnte nicht geladen werden.":!schoolArchive[yr]?"Für diesen Monat liegt kein vollständiges Schuljahr vor. Bitte prüfe das KMK-Archiv.":"Schulferien: KMK-Daten von "+years[0]+"/"+(years[0]+1)+" bis "+years.at(-1)+"/"+(years.at(-1)+1)+".");
-  if(y<2026||y>2035)set("#school-state",$("#school-state").textContent+" Feiertage werden nur für 2026 bis 2035 angezeigt.");
+  set("#school-state",!$("#school").checked||!schoolArchive&&!schoolFailed?"":schoolFailed?t("Die Ferienübersicht konnte nicht geladen werden."):!schoolArchive[yr]?t("Für diesen Monat liegt kein vollständiges Schuljahr vor. Bitte prüfe das KMK-Archiv."):t("Schulferien: KMK-Daten von ")+years[0]+"/"+(years[0]+1)+t(" bis ")+years.at(-1)+"/"+(years.at(-1)+1)+".");
+  if(y<2026||y>2035)set("#school-state",$("#school-state").textContent+t(" Feiertage werden nur für 2026 bis 2035 angezeigt."));
  }
  for(const [id,n] of [["#prev",-1],["#next",1]])$(id).addEventListener("click",()=>{shown=localDay(shown.getFullYear(),shown.getMonth()+n,1);activeDay=key(shown);calendar();});
  $("#today").addEventListener("click",()=>{const d=new Date();activeDay=key(d);shown=localDay(d.getFullYear(),d.getMonth(),1);calendar();});
@@ -1022,9 +1029,9 @@ if(typeof document!=="undefined"){
  let importedView=null,importError="",lastImportedURL="";
  function showShareNote(){
   const message=importError?importError
-   :importedView===mode?(mode==="stoppuhr"?"Geteilter Stand: Die Stoppuhr ist pausiert. Dein eigener gespeicherter Verlauf bleibt unverändert."
-   :mode==="wecker"||mode==="timer"?"Geteilter Stand: Es wurde kein Signal gestartet."
-   :mode==="weltuhr"?"Geteilter Stand: dieselben Städte, mit der aktuellen Uhrzeit.":mode==="ferien"?"Geteilte Ferienübersicht.":"Geteilter Kalenderstand."):"";
+   :importedView===mode?(mode==="stoppuhr"?t("Geteilter Stand: Die Stoppuhr ist pausiert. Dein eigener gespeicherter Verlauf bleibt unverändert.")
+   :mode==="wecker"||mode==="timer"?t("Geteilter Stand: Es wurde kein Signal gestartet.")
+   :mode==="weltuhr"?t("Geteilter Stand: dieselben Städte, mit der aktuellen Uhrzeit."):mode==="ferien"?t("Geteilte Ferienübersicht."):t("Geteilter Kalenderstand.")):"";
   set("#shared-note",message);$("#shared-note").hidden=!message;
  }
  function applySharedSignal(kind,volume,repeat){
@@ -1034,16 +1041,16 @@ if(typeof document!=="undefined"){
  }
  function renderSharedAlarms(){
   $("#shared-alarms").hidden=!sharedAlarms.length;
-  $("#shared-alarm-list").replaceChildren(...sharedAlarms.map(([t,seconds])=>el("li",alarmDate.format(t)+", "+alarmClock.format(t)+" Uhr · Beim Teilen noch "+span(seconds*1000))));
+  $("#shared-alarm-list").replaceChildren(...sharedAlarms.map(([time,seconds])=>el("li",alarmDate.format(time)+", "+alarmClock.format(time)+t(" Uhr · Beim Teilen noch ")+span(seconds*1000))));
  }
  function importShare(){
   const [view,query]=location.hash.slice(1).split("?");
   importError="";
   if(query===undefined||lastImportedURL===location.href)return;
   const values=readShare(location.href,view);
-  if(!values){importError="Dieser geteilte Stand konnte nicht gelesen werden.";return;}
+  if(!values){importError=t("Dieser geteilte Stand konnte nicht gelesen werden.");return;}
   if((view==="stoppuhr"&&sw!==null)||(view==="timer"&&(timerEnd!==null||signals.timer.sound))){
-   importError="Deine laufende Messung bleibt unverändert. Öffne den geteilten Link in einem neuen Tab.";
+   importError=t("Deine laufende Messung bleibt unverändert. Öffne den geteilten Link in einem neuen Tab.");
    return;
   }
   lastImportedURL=location.href;importedView=view;
@@ -1054,7 +1061,7 @@ if(typeof document!=="undefined"){
   }
   if(view==="timer"){
    fillDuration(values[0]);syncPreset();timerEnd=null;remaining=values[1];stopSignal("timer");
-   applySharedSignal("timer",values[2],values[3]);set("#timer-state",remaining===null?"":"Geteilter Timerstand, pausiert.");timer();
+   applySharedSignal("timer",values[2],values[3]);set("#timer-state",remaining===null?"":t("Geteilter Timerstand, pausiert."));timer();
   }
   if(view==="wecker"){
    alarmFields[0].value=pad(values[0]);alarmFields[1].value=pad(values[1]);
@@ -1099,10 +1106,10 @@ if(typeof document!=="undefined"){
   if(shareView==="stoppuhr"&&values&&!includeNames)values=[values[0],values[1],values[2].map(run=>run.slice(0,3))];
   openShareURL=values===null?null:makeShareURL(shareBase,shareView,values);
   set("#share-description",openShareURL
-   ?(includeNames?"Der Link enthält Zeiten und Beschriftungen. Wer ihn hat, kann sie lesen."
-    :hasShareLabels?"Der Link enthält den aktuellen Stand ohne Beschriftungen.":"Der Link enthält den aktuellen Stand. Wer den Link hat, kann die enthaltenen Werte sehen.")
-   :values===null?(shareView==="ferien"?"Es sind noch keine Ferientermine geladen.":"Bitte vervollständige zuerst die Zeiteingabe.")
-   :"Der vollständige Stand passt nicht in einen Link mit höchstens "+shareLimit+" Zeichen. Es wurde kein gekürzter Link erstellt.");
+   ?(includeNames?t("Der Link enthält Zeiten und Beschriftungen. Wer ihn hat, kann sie lesen.")
+    :hasShareLabels?t("Der Link enthält den aktuellen Stand ohne Beschriftungen."):t("Der Link enthält den aktuellen Stand. Wer den Link hat, kann die enthaltenen Werte sehen."))
+   :values===null?(shareView==="ferien"?t("Es sind noch keine Ferientermine geladen."):t("Bitte vervollständige zuerst die Zeiteingabe."))
+   :t("Der vollständige Stand passt nicht in einen Link mit höchstens ")+shareLimit+t(" Zeichen. Es wurde kein gekürzter Link erstellt."));
   set("#share-status","");shareLink.value=openShareURL??"";
   $("#share-options").hidden=!openShareURL;
   $("#share-native").hidden=!openShareURL||typeof navigator.share!=="function";
@@ -1111,19 +1118,19 @@ if(typeof document!=="undefined"){
   shareView=mode;shareSnapshot=shareValues();
   hasShareLabels=shareView==="stoppuhr"&&Boolean(shareSnapshot[3]||shareSnapshot[2].some(run=>run[3]));
   shareLabels.checked=false;$("#share-label-option").hidden=!hasShareLabels;
-  shareTitle=views[mode]+" · Zeit4M3";set("#share-title",views[mode]+" teilen");
+  shareTitle=views[mode]+" · Zeit4M3";set("#share-title",en?"Share "+views[mode].toLowerCase():views[mode]+" teilen");
   refreshShareDialog();shareDialog.showModal();
  });
  shareLabels.addEventListener("change",refreshShareDialog);
  $("#share-copy").addEventListener("click",async()=>{
   if(!openShareURL)return;
-  try{await navigator.clipboard.writeText(openShareURL);set("#share-status","Link kopiert.");}
-  catch{shareLink.focus();shareLink.select();set("#share-status","Der Link ist markiert und kann manuell kopiert werden.");}
+  try{await navigator.clipboard.writeText(openShareURL);set("#share-status",t("Link kopiert."));}
+  catch{shareLink.focus();shareLink.select();set("#share-status",t("Der Link ist markiert und kann manuell kopiert werden."));}
  });
  $("#share-native").addEventListener("click",async()=>{
   if(!openShareURL)return;
   try{await navigator.share({title:shareTitle,url:openShareURL});}
-  catch(e){if(e.name!=="AbortError")set("#share-status","Teilen war hier nicht möglich. Du kannst den Link kopieren.");}
+  catch(e){if(e.name!=="AbortError")set("#share-status",t("Teilen war hier nicht möglich. Du kannst den Link kopieren."));}
  });
  appData("offline-feriendaten","ferien-archiv.json?v=1").then(r=>{
   schoolArchive=r;
@@ -1131,6 +1138,78 @@ if(typeof document!=="undefined"){
   ferienSelect.disabled=false;
   if(mode==="kalender")calendar();if(mode==="ferien")renderFerien();
  }).catch(()=>{schoolFailed=true;if(mode==="kalender")calendar();if(mode==="ferien")renderFerien();});
- renderCities();renderStopHistory();restoreAlarms();importShare();route();stop();timer();
+ const languageMenu=$("#lang-menu"),languageTrigger=$("#lang-trigger"),languageKey="zeit4m3:language-switch:v1";
+ languageTrigger.setAttribute("aria-label",en?"Language":"Sprache");
+ languageTrigger.querySelector("span").textContent=en?"🇬🇧":"🇩🇪";
+ languageTrigger.querySelector("strong").textContent=en?"EN":"DE";
+ function languageLinks(){
+  for(const code of ["de","en"]){
+   const link=$("#lang-"+code);
+   link.href=lang.url(location.href,code).href;
+   if(code===(en?"en":"de"))link.setAttribute("aria-current","true");else link.removeAttribute("aria-current");
+  }
+ }
+ languageLinks();
+ window.addEventListener("hashchange",languageLinks);
+ document.addEventListener("click",event=>{if(!languageMenu.contains(event.target))languageMenu.open=false;});
+ languageMenu.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&languageMenu.open){languageMenu.open=false;languageTrigger.focus();}
+ });
+ for(const code of ["de","en"])$("#lang-"+code).addEventListener("click",event=>{
+  if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return;
+  event.preventDefault();
+  if(code===(en?"en":"de")){languageMenu.open=false;languageTrigger.focus();return;}
+  if(Object.values(signals).some(s=>s.sound)){
+   const active=signals.timer.sound?"timer":"alarm";
+   languageMenu.open=false;
+   // Do not reload and accidentally silence an alarm that is already ringing.
+   $("#dismiss-"+active).focus();
+   return;
+  }
+  const target=lang.url(location.href,code).href;
+  const snapshot={target,deadline:Date.now()+15000,timerEnd,remaining,sw:null===sw?null:Date.now(),stopElapsed:elapsed(),
+   lapTimes,stopHistory,usingSharedHistory,stopLabel:stopLabel(labelInput.value),selected,shown:[shown.getFullYear(),shown.getMonth()],activeDay,
+   sharedAlarms,importedView,ferienRequestedYear,ferienYear,ferienRegion:ferienRegion.value,
+   timerFields:durationFields.map(f=>f.value),alarmFields:alarmFields.map(f=>f.value),
+   region:$("#region").value,holidays:$("#holidays").checked,school:$("#school").checked,
+   moon:moonToggle.checked,sun:sunToggle.checked,place:skyPlace.value};
+  try{sessionStorage.setItem(languageKey,JSON.stringify(snapshot));}
+  catch{
+   if(timerEnd!==null||sw!==null||alarms.size){
+    const text=pick("Sprache erst nach der laufenden Messung oder dem Wecker wechseln. Dieser Browser kann den Stand nicht speichern.","Switch languages after the current timer, stopwatch or alarm. This browser could not save its state.");
+    const notice=el("p",text,"notice");notice.setAttribute("role","status");
+    $("#signals").append(notice);notice.classList.add("signal-alert");
+    return;
+   }
+  }
+  location.assign(target);
+ });
+ function restoreLanguageView(){
+  let data;
+  try{data=JSON.parse(sessionStorage.getItem(languageKey));sessionStorage.removeItem(languageKey);}catch{return false;}
+  if(!data||data.target!==location.href||data.deadline<Date.now())return false;
+  timerEnd=data.timerEnd;remaining=data.remaining;
+  // A monotonic reference belongs to the old document. Resume from its captured elapsed time.
+  sw=data.sw===null?null:performance.now();
+  swAccum=data.stopElapsed+(data.sw===null?0:Math.max(0,Date.now()-data.sw));
+  lapTimes=data.lapTimes;stopHistory=data.stopHistory;usingSharedHistory=data.usingSharedHistory;
+  labelInput.value=data.stopLabel;updateLabelSummary();renderLaps();
+  durationFields.forEach((f,i)=>{f.value=data.timerFields[i];});syncPreset();
+  alarmFields.forEach((f,i)=>{f.value=data.alarmFields[i];});
+  selected=data.selected;shown=localDay(...data.shown,1);activeDay=data.activeDay;
+  $("#region").value=data.region;$("#holidays").checked=data.holidays;$("#school").checked=data.school;
+  moonToggle.checked=data.moon;sunToggle.checked=data.sun;skyPlace.value=data.place;
+  ferienYear=data.ferienYear;ferienRequestedYear=data.ferienRequestedYear;ferienRegion.value=data.ferienRegion;
+  sharedAlarms=data.sharedAlarms;renderSharedAlarms();importedView=data.importedView;lastImportedURL=location.href;
+  if(timerEnd!==null){
+   needsAlarmAudio=true;
+   $("#alarm-audio-text").textContent=pick("Der Timer läuft weiter. Tippe, um den Ton zu aktivieren.","Your timer is still running. Tap to enable sound.");
+   $("#alarm-audio-enable").textContent=pick("Ton aktivieren","Enable sound");
+   syncAlarmUnlock();
+  }
+  return true;
+ }
+ const restoredLocale=restoreLanguageView();
+ renderCities();renderStopHistory();restoreAlarms();if(!restoredLocale)importShare();route();stop();timer();
  openLinkedHelp();
 }
