@@ -38,7 +38,49 @@ function stepTime(value,maximum,steps){
  const size=maximum+1;
  return ((base+steps)%size+size)%size;
 }
-if(typeof module!=="undefined")module.exports={regions,easter,holidays,nextAlarm,span,key,stepTime};
+const timeStepPixels=14;
+function timeFlingSteps(velocity){
+ const speed=Math.abs(velocity);
+ if(!Number.isFinite(speed)||speed<.34)return 0;
+ return Math.sign(velocity)*Math.min(11,Math.max(1,Math.round((speed-.34)*150/timeStepPixels)));
+}
+const shareLimit=2000;
+const safeInt=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
+const exactArray=(a,n)=>Array.isArray(a)&&a.length===n;
+const timeStamp=n=>safeInt(n,0,253402300799999);
+const stopMax=365*86400*100;
+function validRun(r){
+ if(!exactArray(r,3)||!timeStamp(r[0])||!safeInt(r[1],0,stopMax)||!Array.isArray(r[2]))return false;
+ return r[2].every((t,i)=>safeInt(t,i?r[2][i-1]:0,r[1]));
+}
+function validShare(view,v){
+ if(view==="weltuhr")return Array.isArray(v)&&v.length<=Object.keys(cities).length&&v.every(z=>typeof z==="string"&&Object.hasOwn(cities,z))&&new Set(v).size===v.length;
+ if(view==="stoppuhr")return exactArray(v,3)&&validRun([0,v[0],v[1]])&&Array.isArray(v[2])&&v[2].every(validRun);
+ if(view==="timer")return exactArray(v,4)&&safeInt(v[0],0,86399)&&(v[1]===null||safeInt(v[1],0,86399000))&&safeInt(v[2],0,100)&&typeof v[3]==="boolean";
+ if(view==="wecker")return exactArray(v,5)&&safeInt(v[0],0,23)&&safeInt(v[1],0,59)&&safeInt(v[2],0,100)&&typeof v[3]==="boolean"&&Array.isArray(v[4])&&v[4].every(a=>exactArray(a,2)&&timeStamp(a[0])&&safeInt(a[1],0,100000));
+ if(view==="kalender"){
+  if(!exactArray(v,6)||!safeInt(v[0],100,9999)||!safeInt(v[1],0,11)||typeof v[2]!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v[2])||typeof v[3]!=="string"||!Object.hasOwn(regions,v[3])||typeof v[4]!=="boolean"||typeof v[5]!=="boolean")return false;
+  const [y,m,d]=v[2].split("-").map(Number);
+  return key(localDay(y,m-1,d))===v[2]&&y>=v[0]-1&&y<=v[0]+1;
+ }
+ return false;
+}
+function makeShareURL(href,view,values){
+ if(!validShare(view,values))return null;
+ const u=new URL(href);u.search="";
+ u.hash=view+"?s="+btoa(JSON.stringify([1,values])).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
+ return u.href.length<=shareLimit?u.href:null;
+}
+function readShare(href,view){
+ if(href.length>shareLimit)return null;
+ const token=new URL(href).hash.split("?s=")[1];
+ if(!token||!/^[A-Za-z0-9_-]+$/.test(token))return null;
+ try{
+  const v=JSON.parse(atob(token.replace(/-/g,"+").replace(/_/g,"/")));
+  return exactArray(v,2)&&v[0]===1&&validShare(view,v[1])?v[1]:null;
+ }catch{return null;}
+}
+if(typeof module!=="undefined")module.exports={regions,easter,holidays,nextAlarm,span,key,stepTime,timeFlingSteps,makeShareURL,readShare};
 if(typeof document!=="undefined"){
  const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
  const el=(tag,txt,cls)=>{const a=document.createElement(tag);if(txt)a.textContent=txt;if(cls)a.className=cls;return a;};
@@ -48,13 +90,14 @@ if(typeof document!=="undefined"){
  const views={weltuhr:"Weltuhr",stoppuhr:"Stoppuhr",timer:"Timer",wecker:"Wecker",kalender:"Kalender"};
  let mode="weltuhr";
  function route(){
-  const h=location.hash.slice(1);mode=Object.hasOwn(views,h)?h:"weltuhr";
+  const h=location.hash.slice(1).split("?")[0];mode=Object.hasOwn(views,h)?h:"weltuhr";
   all(".view").forEach(s=>s.hidden=s.id!==mode);
   all(".top nav a").forEach(a=>a.hash==="#"+mode?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
   set("#crumb",views[mode]);document.title=views[mode]+" · Zeit4M3";
-  if(mode==="kalender")calendar();if(mode==="weltuhr")clock();if(mode==="stoppuhr")stop();if(mode==="timer")timer();
+  showShareNote();
+  if(mode==="kalender")calendar();if(mode==="weltuhr")clock();if(mode==="stoppuhr")stop();if(mode==="timer")timer();if(mode==="wecker")updateAlarms(Date.now());
  }
- window.addEventListener("hashchange",()=>{route();window.scrollTo(0,0);});
+ window.addEventListener("hashchange",()=>{importShare();route();window.scrollTo(0,0);});
  const formats=new Map();
  function fmt(zone,kind){
   const k=zone+kind;if(!formats.has(k))formats.set(k,new Intl.DateTimeFormat("de-DE",{
@@ -121,10 +164,9 @@ if(typeof document!=="undefined"){
  function stopSignal(kind){
   const signal=signals[kind];stopSound(signal.sound);signal.sound=null;
   $("#alert-"+kind).hidden=true;
-  if(kind==="alarm")$("#alarm-off").disabled=alarmEnd===null;
  }
- function signalEnded(kind){
-  const message=kind==="timer"?"Der Timer ist abgelaufen.":"Die Weckzeit ist erreicht.";
+ function signalEnded(kind,message){
+  if(kind==="alarm"&&signals.alarm.sound){set("#alert-alarm-text",message);return;}
   stopPreview();stopSignal(kind);
   const signal=signals[kind],wantLoop=signal.repeat;
   const button=$("#dismiss-"+kind);
@@ -132,13 +174,11 @@ if(typeof document!=="undefined"){
    if(signal.sound!==sound)return;
    signal.sound=null;
    button.textContent="Schließen";
-   if(kind==="alarm")$("#alarm-off").disabled=alarmEnd===null;
-  });
+   });
   signal.sound=sound;
   set("#alert-"+kind+"-text",sound?message:message+" Der Browser konnte keinen Ton abspielen.");
   button.textContent=sound?"Ton ausschalten":"Schließen";
   $("#alert-"+kind).hidden=false;
-  if(kind==="alarm")$("#alarm-off").disabled=!sound&&alarmEnd===null;
  }
  for(const kind of Object.keys(signals)){
   const signal=signals[kind],volume=$("#"+kind+"-volume"),repeat=$("#"+kind+"-repeat");
@@ -164,16 +204,60 @@ if(typeof document!=="undefined"){
    if(!ready||!(preview=playSignal(kind,false,()=>{if(version===previewVersion)preview=null;})))set(status,"Der Browser konnte den Ton nicht freigeben.");
   });
  }
- let sw=null,swAccum=0,laps=0,lastLap=0;
+ let sw=null,swAccum=0,lapTimes=[],usingSharedHistory=false;
+ let stopHistory=Array.isArray(saved.stopHistory)?saved.stopHistory.filter(validRun):[];
  const elapsed=()=>swAccum+(sw===null?0:performance.now()-sw);
+ const ticks=ms=>Math.max(0,Math.floor(ms/10));
  function stop(){
   set("#stop-read",span(elapsed(),true));set("#stop-start",sw===null?swAccum?"Weiter":"Start":"Pause");
   $("#stop-lap").disabled=sw===null;
+  $("#stop-reset").disabled=sw===null&&!swAccum;
+ }
+ function lapItem(allTimes,i){
+  const at=allTimes[i],before=i?allTimes[i-1]:0;
+  const node=el("li",span((at-before)*10,true)+" · Gesamt "+span(at*10,true));
+  node.value=i+1;return node;
+ }
+ function renderLaps(){
+  $("#laps").replaceChildren(...lapTimes.map((_,i)=>lapItem(lapTimes,i)).reverse());
+ }
+ function renderStopHistory(){
+  const list=$("#stop-history-list"),date=new Intl.DateTimeFormat("de-DE",{dateStyle:"medium",timeStyle:"short"});
+  list.replaceChildren();
+  for(const [stamp,total,rounds] of stopHistory){
+   const row=el("li"),box=el("details"),sum=el("summary");
+   sum.append(el("strong",span(total*10,true)),el("span",date.format(stamp)+" · "+rounds.length+(rounds.length===1?" Runde":" Runden"),"hint"));
+   box.append(sum);
+   if(rounds.length){const ordered=el("ol");rounds.forEach((_,i)=>ordered.append(lapItem(rounds,i)));box.append(ordered);}
+   else box.append(el("p","Keine Runden erfasst.","hint"));
+   row.append(box);list.append(row);
+  }
+  $("#stop-history-empty").hidden=stopHistory.length>0;
+  $("#stop-clear").disabled=!stopHistory.length;
+ }
+ function saveStopHistory(){
+  if(usingSharedHistory)return;
+  saved.stopHistory=stopHistory;
+  try{localStorage.setItem("zeit4m3:v1",JSON.stringify(saved));set("#stop-history-state","");}
+  catch{set("#stop-history-state","Der Verlauf konnte nicht dauerhaft gespeichert werden. Er bleibt in diesem Tab sichtbar.");}
  }
  $("#stop-start").addEventListener("click",()=>{if(sw!==null){swAccum=elapsed();sw=null;}else sw=performance.now();stop();});
- $("#stop-reset").addEventListener("click",()=>{sw=null;swAccum=0;laps=0;lastLap=0;$("#laps").replaceChildren();stop();});
- $("#stop-lap").addEventListener("click",()=>{const t=elapsed(),a=el("li",span(t-lastLap,true)+" · Gesamt "+span(t,true));a.value=++laps;lastLap=t;$("#laps").prepend(a);});
- let timerEnd=null,remaining=null,alarmEnd=null;
+ $("#stop-reset").addEventListener("click",()=>{
+  const total=ticks(elapsed());
+  if(total||lapTimes.length){stopHistory.unshift([Date.now(),total,lapTimes]);saveStopHistory();renderStopHistory();}
+  sw=null;swAccum=0;lapTimes=[];renderLaps();stop();
+ });
+ $("#stop-lap").addEventListener("click",()=>{lapTimes.push(ticks(elapsed()));$("#laps").prepend(lapItem(lapTimes,lapTimes.length-1));});
+ $("#stop-clear").addEventListener("click",()=>{$("#stop-clear-dialog").returnValue="";$("#stop-clear-dialog").showModal();});
+ $("#stop-clear-dialog").addEventListener("close",()=>{
+  if($("#stop-clear-dialog").returnValue!=="clear")return;
+  stopHistory=[];saveStopHistory();renderStopHistory();
+ });
+ let timerEnd=null,remaining=null;
+ let sharedAlarms=[];
+ const alarms=new Map();
+ const alarmClock=new Intl.DateTimeFormat("de-DE",{hour:"2-digit",minute:"2-digit"});
+ const alarmDate=new Intl.DateTimeFormat("de-DE",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
  const durationFields=["hours","minutes","seconds"].map(id=>$("#"+id)),preset=$("#timer-preset");
  const alarmFields=[$("#alarm-hours"),$("#alarm-minutes")];
  for(const input of all("[data-time-part]")){
@@ -207,25 +291,64 @@ if(typeof document!=="undefined"){
    keys.append(button);
   }
   input.after(keys);
-  let drag=null,ignoreClick=false;
+  let drag=null,ignoreClick=false,glideFrame=null;
+  function cancelGlide(){
+   if(glideFrame!==null)cancelAnimationFrame(glideFrame);
+   glideFrame=null;
+  }
+  for(const event of ["pointerdown","keydown","hashchange","blur","pagehide"]){
+   window.addEventListener(event,cancelGlide,{capture:true});
+  }
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelGlide();});
+  input.form.addEventListener("submit",cancelGlide,{capture:true});
+  input.addEventListener("input",e=>{if(e.isTrusted)cancelGlide();});
+  function rememberPoint(e){
+   const points=drag.points;
+   if(e.timeStamp===points.at(-1).time)points.pop();
+   points.push({y:e.clientY,time:e.timeStamp});
+   while(points.length>2&&e.timeStamp-points[1].time>110)points.shift();
+  }
   input.addEventListener("pointerdown",e=>{
    if(e.pointerType!=="touch"||!e.isPrimary)return;
-   drag={id:e.pointerId,x:e.clientX,y:e.clientY,steps:0};ignoreClick=false;
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,steps:0,movedAt:e.timeStamp,points:[{y:e.clientY,time:e.timeStamp}]};
+   ignoreClick=false;
   });
   input.addEventListener("pointermove",e=>{
    if(!drag||drag.id!==e.pointerId)return;
    const dy=drag.y-e.clientY,dx=e.clientX-drag.x;
    if(!ignoreClick){
     if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>12){drag=null;return;}
-    if(Math.abs(dy)<14)return;
+    if(Math.abs(dy)<timeStepPixels){rememberPoint(e);return;}
     ignoreClick=true;input.setPointerCapture(e.pointerId);
    }
-   const steps=Math.trunc(dy/14);
+   if(e.clientY!==drag.points.at(-1).y)drag.movedAt=e.timeStamp;
+   rememberPoint(e);
+   const steps=Math.trunc(dy/timeStepPixels);
    if(steps!==drag.steps){change(steps-drag.steps);drag.steps=steps;}
   });
-  for(const event of ["pointerup","pointercancel"]){
-   input.addEventListener(event,e=>{if(drag?.id===e.pointerId)drag=null;});
-  }
+  input.addEventListener("pointerup",e=>{
+   if(drag?.id!==e.pointerId)return;
+   const gesture=drag;drag=null;
+   if(!ignoreClick)return;
+   const releasedSteps=Math.trunc((gesture.y-e.clientY)/timeStepPixels);
+   if(releasedSteps!==gesture.steps)change(releasedSteps-gesture.steps);
+   if(e.timeStamp-gesture.movedAt>85||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+   const trail=gesture.points;
+   const base=trail.find(p=>e.timeStamp-p.time<=120&&e.timeStamp-p.time>=18);
+   if(!base)return;
+   const goal=timeFlingSteps((base.y-e.clientY)/(e.timeStamp-base.time));
+   if(!goal)return;
+   const duration=180+Math.abs(goal)*18,start=performance.now();
+   let applied=0;
+   function glide(t){
+    const progress=Math.min(1,Math.max(0,(t-start)/duration));
+    const steps=Math.round(goal*(1-(1-progress)**2));
+    if(steps!==applied){change(steps-applied);applied=steps;}
+    glideFrame=progress<1?requestAnimationFrame(glide):null;
+   }
+   glideFrame=requestAnimationFrame(glide);
+  });
+  input.addEventListener("pointercancel",e=>{if(drag?.id===e.pointerId)drag=null;});
   input.addEventListener("click",e=>{if(ignoreClick&&(e.pointerType==="touch"||e.sourceCapabilities?.firesTouchEvents)){e.preventDefault();ignoreClick=false;}});
   input.addEventListener("blur",()=>{if(input.validity.valid)input.value=pad(Number(input.value));});
   if(input.validity.valid)input.value=pad(Number(input.value));
@@ -251,7 +374,10 @@ if(typeof document!=="undefined"){
  }
  durationFields.forEach(f=>f.addEventListener("input",rememberDuration));
  preset.addEventListener("change",()=>{if(preset.value){fillDuration(Number(preset.value));rememberDuration();}else durationFields[0].focus();});
- function rememberAlarm(){if(alarmFields.every(f=>f.validity.valid)){saved.alarmTime=alarmFields.map(f=>pad(Number(f.value))).join(":");save();}}
+ function rememberAlarm(){
+  if(alarmFields.every(f=>f.validity.valid)){saved.alarmTime=alarmFields.map(f=>pad(Number(f.value))).join(":");save();}
+  alarmPreview(Date.now());
+ }
  alarmFields.forEach(f=>f.addEventListener("input",rememberAlarm));
  function timer(){
   set("#timer-read",span(timerEnd===null?remaining??inputMS():timerEnd-Date.now()));
@@ -266,16 +392,71 @@ if(typeof document!=="undefined"){
   else if(remaining>0){timerEnd=Date.now()+remaining;remaining=null;audioStatus("#timer-state","Timer läuft.");}timer();
  });
  $("#timer-reset").addEventListener("click",()=>{timerEnd=null;remaining=null;stopSignal("timer");set("#timer-state","");timer();});
- $("#alarm-form").addEventListener("submit",e=>{
-  e.preventDefault();const [h,m]=alarmFields.map(f=>Number(f.value));if(!Number.isInteger(h)||!Number.isInteger(m))return;
-  rememberAlarm();stopPreview();stopSignal("alarm");alarmEnd=+nextAlarm(Date.now(),h,m);$("#alarm-off").disabled=false;
-  audioStatus("#alarm-state","Wecker gestellt für "+new Intl.DateTimeFormat("de-DE",{weekday:"long",hour:"2-digit",minute:"2-digit"}).format(alarmEnd)+" Uhr.");
+ function alarmDay(target,now){
+  const n=new Date(now),later=new Date(n);
+  later.setDate(n.getDate()+1);
+  const day=key(new Date(target));
+  return day===key(n)?"Heute":day===key(later)?"Morgen":"";
+ }
+ function alarmPreview(now){
+  if(!alarmFields.every(f=>f.validity.valid)){set("#alarm-preview","");return;}
+  const [h,m]=alarmFields.map(f=>Number(f.value)),target=+nextAlarm(now,h,m);
+  const relative=alarmDay(target,now);
+  set("#alarm-preview","Klingelt beim Hinzufügen: "+(relative?relative+", ":"")+alarmDate.format(target)+", "+alarmClock.format(target)+" Uhr.");
+ }
+ function addAlarm(target,now){
+  const row=el("li","","alarm-entry"),info=el("div"),clock=el("strong",alarmClock.format(target)+" Uhr","alarm-time");
+  const date=el("p","","hint"),count=el("p","Noch "+span(target-now),"alarm-count");
+  count.setAttribute("role","timer");
+  info.append(clock,date,count);
+  const remove=el("button","Entfernen");
+  remove.type="button";remove.setAttribute("aria-label","Wecker um "+alarmClock.format(target)+" Uhr entfernen");
+  remove.addEventListener("click",()=>{
+   const sibling=row.nextElementSibling?.querySelector("button")||row.previousElementSibling?.querySelector("button");
+   alarms.delete(target);row.remove();$("#alarm-empty").hidden=alarms.size>0;
+   set("#alarm-state","Wecker um "+alarmClock.format(target)+" Uhr entfernt.");
+   (sibling||$("#alarm-list-heading")).focus();
+  });
+  row.append(info,remove);
+  const following=[...alarms.keys()].filter(t=>t>target).sort((a,b)=>a-b)[0];
+  $("#alarm-list").insertBefore(row,alarms.get(following)?.row??null);
+  alarms.set(target,{row,date,count});$("#alarm-empty").hidden=true;
+  updateAlarms(now);
+ }
+ function updateAlarms(now){
+  alarmPreview(now);
+  for(const [target,{date,count}] of alarms){
+   const relative=alarmDay(target,now);
+   const dateText=(relative?relative+" · ":"")+alarmDate.format(target),remainingText="Noch "+span(target-now);
+   if(date.textContent!==dateText)date.textContent=dateText;
+   if(count.textContent!==remainingText)count.textContent=remainingText;
+  }
+ }
+ $("#alarm-now").addEventListener("click",()=>{
+  const now=new Date(Date.now());
+  alarmFields[0].value=pad(now.getHours());alarmFields[1].value=pad(now.getMinutes());
+  rememberAlarm();
+  set("#alarm-state","Aktuelle Uhrzeit übernommen. Noch kein neuer Wecker gestellt.");
  });
- $("#alarm-off").addEventListener("click",()=>{alarmEnd=null;stopSignal("alarm");set("#alarm-state","Kein Wecker gestellt.");});
+ $("#alarm-form").addEventListener("submit",e=>{
+  e.preventDefault();if(!alarmFields.every(f=>f.validity.valid))return;
+  const [h,m]=alarmFields.map(f=>Number(f.value)),now=Date.now(),target=+nextAlarm(now,h,m);
+  if(alarms.has(target)){set("#alarm-state","Für "+alarmClock.format(target)+" Uhr ist schon ein Wecker gestellt.");return;}
+  rememberAlarm();stopPreview();addAlarm(target,now);
+  audioStatus("#alarm-state","Wecker für "+alarmClock.format(target)+" Uhr hinzugefügt.");
+ });
+ let lastAlarmSecond=-1;
  function tick(){
   const n=Date.now();if(mode==="weltuhr"&&Math.floor(n/1000)!==Math.floor(lastClock/1000))clock();
-  if(timerEnd!==null&&n>=timerEnd){timerEnd=null;remaining=0;set("#timer-state","Timer abgelaufen.");signalEnded("timer");}
-  if(alarmEnd!==null&&n>=alarmEnd){alarmEnd=null;set("#alarm-state","Weckzeit erreicht.");signalEnded("alarm");}
+  if(timerEnd!==null&&n>=timerEnd){timerEnd=null;remaining=0;set("#timer-state","Timer abgelaufen.");signalEnded("timer","Der Timer ist abgelaufen.");}
+  const due=[...alarms.keys()].filter(t=>t<=n).sort((a,b)=>a-b);
+  if(due.length){
+   for(const target of due){alarms.get(target).row.remove();alarms.delete(target);}
+   $("#alarm-empty").hidden=alarms.size>0;
+   const message=(due.length===1?"Weckzeit erreicht: ":"Weckzeiten erreicht: ")+due.map(t=>alarmClock.format(t)+" Uhr").join(", ")+".";
+   set("#alarm-state",message);signalEnded("alarm",message);
+  }
+  if(mode==="wecker"&&Math.floor(n/1000)!==lastAlarmSecond){lastAlarmSecond=Math.floor(n/1000);updateAlarms(n);}
   if(mode==="stoppuhr"&&sw!==null)stop();if(mode==="timer")timer();
  }
  setInterval(tick,55);document.addEventListener("visibilitychange",tick);window.addEventListener("pageshow",tick);
@@ -317,6 +498,94 @@ if(typeof document!=="undefined"){
  for(const [id,n] of [["#prev",-1],["#next",1]])$(id).addEventListener("click",()=>{shown=localDay(shown.getFullYear(),shown.getMonth()+n,1);activeDay=key(shown);calendar();});
  $("#today").addEventListener("click",()=>{const d=new Date();activeDay=key(d);shown=localDay(d.getFullYear(),d.getMonth(),1);calendar();});
  for(const id of ["region","holidays","school"])$("#"+id).addEventListener("change",()=>{saved[id]=id==="region"?$("#"+id).value:$("#"+id).checked;save();calendar();});
+ let importedView=null,importError="",lastImportedURL="";
+ function showShareNote(){
+  const message=importError?importError
+   :importedView===mode?(mode==="stoppuhr"?"Geteilter Stand: Die Stoppuhr ist pausiert. Dein eigener gespeicherter Verlauf bleibt unverändert."
+   :mode==="wecker"||mode==="timer"?"Geteilter Stand: Es wurde kein Signal gestartet."
+   :mode==="weltuhr"?"Geteilter Stand: dieselben Städte, mit der aktuellen Uhrzeit.":"Geteilter Kalenderstand."):"";
+  set("#shared-note",message);$("#shared-note").hidden=!message;
+ }
+ function applySharedSignal(kind,volume,repeat){
+  signals[kind].volume=volume;signals[kind].repeat=repeat;
+  const input=$("#"+kind+"-volume");input.value=volume;input.setAttribute("aria-valuetext",volume+" %");
+  set("#"+kind+"-volume-value",volume+" %");$("#"+kind+"-repeat").value=repeat?"repeat":"once";
+ }
+ function renderSharedAlarms(){
+  $("#shared-alarms").hidden=!sharedAlarms.length;
+  $("#shared-alarm-list").replaceChildren(...sharedAlarms.map(([t,seconds])=>el("li",alarmDate.format(t)+", "+alarmClock.format(t)+" Uhr · Beim Teilen noch "+span(seconds*1000))));
+ }
+ function importShare(){
+  const [view,query]=location.hash.slice(1).split("?");
+  importError="";
+  if(query===undefined||lastImportedURL===location.href)return;
+  const values=readShare(location.href,view);
+  if(!values){importError="Dieser geteilte Stand konnte nicht gelesen werden.";return;}
+  if((view==="stoppuhr"&&sw!==null)||(view==="timer"&&(timerEnd!==null||signals.timer.sound))){
+   importError="Deine laufende Messung bleibt unverändert. Öffne den geteilten Link in einem neuen Tab.";
+   return;
+  }
+  lastImportedURL=location.href;importedView=view;
+  if(view==="weltuhr"){selected=values;renderCities();}
+  if(view==="stoppuhr"){
+   sw=null;swAccum=values[0]*10;lapTimes=values[1];stopHistory=values[2];usingSharedHistory=true;
+   renderLaps();renderStopHistory();stop();
+  }
+  if(view==="timer"){
+   fillDuration(values[0]);syncPreset();timerEnd=null;remaining=values[1];stopSignal("timer");
+   applySharedSignal("timer",values[2],values[3]);set("#timer-state",remaining===null?"":"Geteilter Timerstand, pausiert.");timer();
+  }
+  if(view==="wecker"){
+   alarmFields[0].value=pad(values[0]);alarmFields[1].value=pad(values[1]);
+   applySharedSignal("alarm",values[2],values[3]);sharedAlarms=values[4];renderSharedAlarms();
+  }
+  if(view==="kalender"){
+   shown=localDay(values[0],values[1],1);activeDay=values[2];$("#region").value=values[3];
+   $("#holidays").checked=values[4];$("#school").checked=values[5];
+  }
+ }
+ function shareValues(){
+  if(mode==="weltuhr")return selected;
+  if(mode==="stoppuhr")return [ticks(elapsed()),lapTimes,stopHistory];
+  if(mode==="timer"){
+   if(!durationFields.every(f=>f.validity.valid))return null;
+   const rest=timerEnd===null?remaining:timerEnd-Date.now();
+   return [inputMS()/1000,rest===null?null:Math.ceil(Math.max(0,rest)),signals.timer.volume,signals.timer.repeat];
+  }
+  if(mode==="wecker"){
+   if(!alarmFields.every(f=>f.validity.valid))return null;
+   const now=Date.now();
+   const active=[...alarms.keys()].sort((a,b)=>a-b).map(t=>[t,Math.ceil(Math.max(0,t-now)/1000)]);
+   return [...alarmFields.map(f=>Number(f.value)),signals.alarm.volume,signals.alarm.repeat,[...sharedAlarms,...active]];
+  }
+  return [shown.getFullYear(),shown.getMonth(),activeDay,$("#region").value,$("#holidays").checked,$("#school").checked];
+ }
+ const shareDialog=$("#share-dialog"),shareLink=$("#share-link");
+ let openShareURL=null,shareTitle="";
+ $("#share-page").addEventListener("click",()=>{
+  const values=shareValues();
+  openShareURL=values===null?null:makeShareURL(location.href,mode,values);
+  shareTitle=views[mode]+" · Zeit4M3";
+  set("#share-title",views[mode]+" teilen");
+  set("#share-description",openShareURL
+   ?"Der Link enthält den aktuellen Stand. Wer den Link hat, kann die enthaltenen Werte sehen."
+   :values===null?"Bitte vervollständige zuerst die Zeiteingabe."
+   :"Der vollständige Stand passt nicht in einen Link mit höchstens "+shareLimit+" Zeichen. Es wurde kein gekürzter Link erstellt.");
+  set("#share-status","");shareLink.value=openShareURL??"";
+  $("#share-options").hidden=!openShareURL;
+  $("#share-native").hidden=!openShareURL||typeof navigator.share!=="function";
+  shareDialog.showModal();
+ });
+ $("#share-copy").addEventListener("click",async()=>{
+  if(!openShareURL)return;
+  try{await navigator.clipboard.writeText(openShareURL);set("#share-status","Link kopiert.");}
+  catch{shareLink.focus();shareLink.select();set("#share-status","Der Link ist markiert und kann manuell kopiert werden.");}
+ });
+ $("#share-native").addEventListener("click",async()=>{
+  if(!openShareURL)return;
+  try{await navigator.share({title:shareTitle,url:openShareURL});}
+  catch(e){if(e.name!=="AbortError")set("#share-status","Teilen war hier nicht möglich. Du kannst den Link kopieren.");}
+ });
  fetch("ferien.json").then(r=>{if(!r.ok)throw Error();return r.json();}).then(r=>{schoolData=r;if(mode==="kalender")calendar();}).catch(()=>{schoolFailed=true;if(mode==="kalender")calendar();});
- renderCities();route();stop();timer();
+ renderCities();renderStopHistory();importShare();route();stop();timer();
 }

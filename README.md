@@ -2,9 +2,13 @@
 
 Uhr, Weltuhr, Stoppuhr, Timer, Browser-Wecker und Kalender. Statische Website im Stil von Rechner4M3, ohne Konto und ohne Zeitserver. Die Uhr verwendet Gerätezeit und die Zeitzonen des Browsers. Städte, Bundesland und Kalenderfilter bleiben lokal gespeichert. Timer und Stoppuhr sind eigene Ansichten. Die zuletzt eingegebene Timerdauer und Weckzeit bleiben beim Neuladen erhalten. Laufende Alarme, Timer und Stoppuhren werden nicht wieder gestartet. Die Timer-Schnellauswahl trägt nur die Dauer ein und startet nichts automatisch.
 
-Der Wecker ist ein einmaliger Browseralarm, kein Ersatz für den Systemwecker. Timer und Wecker haben getrennte, lokal gespeicherte Einstellungen für Lautstärke und Signaldauer (einmal kurz oder bis zum Ausschalten). Der Testton spielt immer nur kurz. Ein laufendes Signal lässt sich auch auf einer anderen Ansicht in der Hinweisleiste ausschalten. Der Browser muss die Seite weiterhin ausführen. Absolute Zeitziele vermeiden Zählfehler bei gedrosselten Tabs, garantieren aber keine pünktliche Wiedergabe im Hintergrund.
+Der Wecker unterstützt mehrere einmalige Browseralarme mit Restzeit, Datum und einzeln entfernbaren Einträgen. „Jetzt übernehmen“ füllt die Uhrzeit ein, ohne einen Alarm zu stellen. Die Signal-Einstellungen gelten für alle Wecker. Browseralarme sind kein Ersatz für den Systemwecker. Timer und Wecker haben getrennte, lokal gespeicherte Einstellungen für Lautstärke und Signaldauer (einmal kurz oder bis zum Ausschalten). Der Testton spielt immer nur kurz. Ein laufendes Signal lässt sich auch auf einer anderen Ansicht in der Hinweisleiste ausschalten. Der Browser muss die Seite weiterhin ausführen. Absolute Zeitziele vermeiden Zählfehler bei gedrosselten Tabs, garantieren aber keine pünktliche Wiedergabe im Hintergrund.
 
-Zeiteingabe: Zahlen direkt eingeben oder auf Touchscreens nach oben und unten wischen. Die Plus- und Minustasten ändern bei kurzem Tippen einen Schritt und wiederholen beim Halten. Die Zeiteinheiten laufen einzeln um (z. B. 59 → 00).
+Zeiteingabe: Zahlen direkt eingeben oder auf Touchscreens nach oben und unten wischen. Nach einem schnellen Wisch läuft der Wert kurz nach und bremst ab. Die Plus- und Minustasten ändern bei kurzem Tippen einen Schritt und wiederholen beim Halten. Die Zeiteinheiten laufen einzeln um (z. B. 59 → 00).
+
+## Stoppuhr und Teilen
+
+Ein Zurücksetzen speichert den fertigen Durchlauf lokal mit seinen Runden. Der Verlauf kann separat gelöscht werden. „Teilen“ im Kopf der Seite gibt die gewählte Ansicht und ihren Stand als Link weiter, ohne Serverablage oder Verschlüsselung. Der Link ist auf 2.000 Zeichen begrenzt; längere Stände werden nicht gekürzt. Stoppuhr und Timer werden pausiert angezeigt. Geteilte Weckzeiten sind nur eine Vorschau und klingeln nicht. Ein geteilter Stoppuhr-Stand überschreibt nicht den eigenen gespeicherten Verlauf.
 
 ## Kalenderdaten
 

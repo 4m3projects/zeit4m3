@@ -41,3 +41,32 @@ test("Zeiteingabe kann unabhängig je Einheit auf- und abwärts umlaufen", () =>
  assert.equal(stepTime("01",23,-3),22);
  assert.equal(stepTime("",59,1),1);
 });
+
+test("Schnelles Wischen läuft in beide Richtungen begrenzt nach", () => {
+ const {timeFlingSteps}=require("./app.js");
+ assert.equal(timeFlingSteps(.25),0);
+ assert.equal(timeFlingSteps(-.25),0);
+ assert.equal(timeFlingSteps(Infinity),0);
+ assert.equal(timeFlingSteps(1),7);
+ assert.equal(timeFlingSteps(-1),-7);
+ assert.equal(timeFlingSteps(6),11);
+});
+
+test("Geteilte Ansicht bleibt ein vollständiger, begrenzter URL-Stand", () => {
+ const {makeShareURL,readShare}=require("./app.js");
+ const href="https://example.test/zeit4m3/?ref=tracking#stoppuhr";
+ const data=[1234,[300,650],[[1760000000000,9876,[200,800]]]];
+ const link=makeShareURL(href,"stoppuhr",data);
+ assert.ok(link.startsWith("https://example.test/zeit4m3/#stoppuhr?s="));
+ assert.deepEqual(readShare(link,"stoppuhr"),data);
+ assert.equal(readShare(link,"kalender"),null);
+ assert.equal(readShare(link+"!", "stoppuhr"),null);
+ assert.equal(makeShareURL(href,"stoppuhr",[12,[9,8],[]]),null);
+ assert.equal(makeShareURL(href,"stoppuhr",[1000,Array(1000).fill(1000),[]]),null);
+ for(const [view,values] of [
+  ["weltuhr",["Europe/Paris","UTC"]],
+  ["timer",[900,321234,72,true]],
+  ["wecker",[12,42,100,false,[[1760000000000,60]]]],
+  ["kalender",[2026,11,"2026-12-03","NI",true,false]]
+ ])assert.deepEqual(readShare(makeShareURL(href,view,values),view),values);
+});
