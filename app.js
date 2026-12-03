@@ -40,14 +40,14 @@ if(typeof document!=="undefined"){
  const set=(sel,s)=>{const a=$(sel);if(a.textContent!==s)a.textContent=s;};
  let saved={};try{saved=JSON.parse(localStorage.getItem("zeit4m3:v1"))||{};}catch{}
  function save(){try{localStorage.setItem("zeit4m3:v1",JSON.stringify(saved));}catch{}}
- const views={weltuhr:"Weltuhr",timer:"Stoppuhr & Timer",wecker:"Wecker",kalender:"Kalender"};
+ const views={weltuhr:"Weltuhr",stoppuhr:"Stoppuhr",timer:"Timer",wecker:"Wecker",kalender:"Kalender"};
  let mode="weltuhr";
  function route(){
   const h=location.hash.slice(1);mode=Object.hasOwn(views,h)?h:"weltuhr";
   all(".view").forEach(s=>s.hidden=s.id!==mode);
   all(".top nav a").forEach(a=>a.hash==="#"+mode?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
   set("#crumb",views[mode]);document.title=views[mode]+" · Zeit4M3";
-  if(mode==="kalender")calendar();if(mode==="weltuhr")clock();
+  if(mode==="kalender")calendar();if(mode==="weltuhr")clock();if(mode==="stoppuhr")stop();if(mode==="timer")timer();
  }
  window.addEventListener("hashchange",()=>{route();window.scrollTo(0,0);});
  const formats=new Map();
@@ -80,22 +80,85 @@ if(typeof document!=="undefined"){
   const n=new Date();lastClock=n.getTime();set("#local-time",fmt("","time").format(n));set("#local-date",fmt("","date").format(n));
   for(const [z,[t,d]] of display){t.textContent=fmt(z,"time").format(n);d.textContent=fmt(z,"date").format(n)+" · "+fmt(z,"offset").formatToParts(n).find(p=>p.type==="timeZoneName")?.value;}
  }
- let ac;
+ let ac,signalBuffer,preview=null,previewVersion=0;
+ const signals={timer:{},alarm:{}};
  function enableAudio(){
   const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return Promise.resolve(false);
   try{ac??=new Audio();return ac.resume().then(()=>ac.state==="running",()=>false);}catch{return Promise.resolve(false);}
  }
- function tone(){
-  if(!ac||ac.state!=="running")return false;
+ function ringBuffer(){
+  if(signalBuffer)return signalBuffer;
+  const rate=ac.sampleRate;
+  signalBuffer=ac.createBuffer(1,Math.round(2.4*rate),rate);
+  const samples=signalBuffer.getChannelData(0);
   [0,.28,.56,.94,1.22,1.5].forEach((delay,i)=>{
-   const at=ac.currentTime+delay,osc=ac.createOscillator(),gain=ac.createGain();
-   osc.frequency.value=i%3===2?990:740;gain.gain.setValueAtTime(.001,at);gain.gain.exponentialRampToValueAtTime(.14,at+.025);gain.gain.exponentialRampToValueAtTime(.001,at+.195);
-   osc.connect(gain);gain.connect(ac.destination);osc.start(at);osc.stop(at+.205);
-  });return true;
+   const at=Math.round(delay*rate),frequency=i%3===2?990:740;
+   for(let frame=0;frame<.205*rate;frame++){
+    const t=frame/rate,envelope=Math.min(1,t/.025,(.205-t)/.125);
+    samples[at+frame]=.32*envelope*Math.sin(2*Math.PI*frequency*t);
+   }
+  });
+  return signalBuffer;
  }
- function notice(message){set("#alert-text",message);$("#alert").hidden=false;}
- $("#dismiss").addEventListener("click",()=>$("#alert").hidden=true);
- all(".sound").forEach(b=>b.addEventListener("click",()=>enableAudio().then(ok=>{if(!ok||!tone())notice("Der Browser konnte den Ton nicht freigeben.");})));
+ function playSignal(kind,repeat,onEnd){
+  if(!ac||ac.state!=="running")return null;
+  try{
+   const source=ac.createBufferSource(), gain=ac.createGain();
+   source.buffer=ringBuffer();source.loop=repeat;gain.gain.value=signals[kind].volume/100;
+   source.connect(gain);gain.connect(ac.destination);
+   source.onended=()=>{source.disconnect();gain.disconnect();onEnd?.();};
+   source.start();
+   return {source,gain,kind};
+  }catch{return null;}
+ }
+ function stopSound(sound){if(sound){try{sound.source.stop();}catch{}}}
+ function stopPreview(){previewVersion++;stopSound(preview);preview=null;}
+ function stopSignal(kind){
+  const signal=signals[kind];stopSound(signal.sound);signal.sound=null;
+  $("#alert-"+kind).hidden=true;
+  if(kind==="alarm")$("#alarm-off").disabled=alarmEnd===null;
+ }
+ function signalEnded(kind){
+  const message=kind==="timer"?"Der Timer ist abgelaufen.":"Die Weckzeit ist erreicht.";
+  stopPreview();stopSignal(kind);
+  const signal=signals[kind],wantLoop=signal.repeat;
+  const button=$("#dismiss-"+kind);
+  const sound=playSignal(kind,wantLoop,()=>{
+   if(signal.sound!==sound)return;
+   signal.sound=null;
+   button.textContent="Schließen";
+   if(kind==="alarm")$("#alarm-off").disabled=alarmEnd===null;
+  });
+  signal.sound=sound;
+  set("#alert-"+kind+"-text",sound?message:message+" Der Browser konnte keinen Ton abspielen.");
+  button.textContent=sound?"Ton ausschalten":"Schließen";
+  $("#alert-"+kind).hidden=false;
+  if(kind==="alarm")$("#alarm-off").disabled=!sound&&alarmEnd===null;
+ }
+ for(const kind of Object.keys(signals)){
+  const signal=signals[kind],volume=$("#"+kind+"-volume"),repeat=$("#"+kind+"-repeat");
+  const cfg=saved[kind+"Sound"];
+  signal.volume=Number.isInteger(cfg?.volume)&&cfg.volume>=0&&cfg.volume<=100?cfg.volume:75;
+  signal.repeat=cfg?.repeat!==false;
+  volume.value=signal.volume;repeat.value=signal.repeat?"repeat":"once";
+  const updateVolume=()=>{
+   const value=signal.volume+" %";set("#"+kind+"-volume-value",value);volume.setAttribute("aria-valuetext",value);
+   for(const sound of [signal.sound,preview?.kind===kind?preview:null])if(sound)sound.gain.gain.setTargetAtTime(signal.volume/100,ac.currentTime,.015);
+  };
+  const persist=()=>{saved[kind+"Sound"]={volume:signal.volume,repeat:signal.repeat};save();};
+  updateVolume();
+  volume.addEventListener("input",()=>{signal.volume=Number(volume.value);updateVolume();persist();});
+  repeat.addEventListener("change",()=>{signal.repeat=repeat.value==="repeat";persist();});
+  $("#dismiss-"+kind).addEventListener("click",()=>stopSignal(kind));
+  $("#"+kind+"-test").addEventListener("click",async()=>{
+   const status="#"+kind+"-test-state";
+   if(Object.values(signals).some(s=>s.sound)){set(status,"Schalte zuerst den laufenden Signalton aus.");return;}
+   stopPreview();const version=previewVersion;set(status,"");
+   const ready=await enableAudio();
+   if(version!==previewVersion)return;
+   if(!ready||!(preview=playSignal(kind,false,()=>{if(version===previewVersion)preview=null;})))set(status,"Der Browser konnte den Ton nicht freigeben.");
+  });
+ }
  let sw=null,swAccum=0,laps=0,lastLap=0;
  const elapsed=()=>swAccum+(sw===null?0:performance.now()-sw);
  function stop(){
@@ -106,7 +169,28 @@ if(typeof document!=="undefined"){
  $("#stop-reset").addEventListener("click",()=>{sw=null;swAccum=0;laps=0;lastLap=0;$("#laps").replaceChildren();stop();});
  $("#stop-lap").addEventListener("click",()=>{const t=elapsed(),a=el("li",span(t-lastLap,true)+" · Gesamt "+span(t,true));a.value=++laps;lastLap=t;$("#laps").prepend(a);});
  let timerEnd=null,remaining=null,alarmEnd=null;
- function inputMS(){return (Number($("#hours").value)*3600+Number($("#minutes").value)*60+Number($("#seconds").value))*1000;}
+ const durationFields=["hours","minutes","seconds"].map(id=>$("#"+id)),preset=$("#timer-preset"),alarmInput=$("#alarm");
+ const presets=new Set([...preset.options].slice(1).map(o=>Number(o.value)));
+ function inputMS(){const [h,m,s]=durationFields.map(f=>Number(f.value));return (h*3600+m*60+s)*1000;}
+ function fillDuration(s){
+  const values=[Math.floor(s/3600),Math.floor(s/60)%60,s%60];
+  durationFields.forEach((f,i)=>{f.value=values[i];});
+ }
+ function syncPreset(){
+  const seconds=inputMS()/1000;preset.value=presets.has(seconds)?String(seconds):"";
+ }
+ if(Number.isInteger(saved.timerDuration)&&saved.timerDuration>=0&&saved.timerDuration<=86399)fillDuration(saved.timerDuration);
+ if(typeof saved.alarmTime==="string"&&/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(saved.alarmTime))alarmInput.value=saved.alarmTime;
+ syncPreset();
+ function rememberDuration(){
+  syncPreset();
+  if(durationFields.every(f=>f.validity.valid)){saved.timerDuration=inputMS()/1000;save();}
+  if(timerEnd===null&&!(remaining>0)){remaining=null;timer();}
+ }
+ durationFields.forEach(f=>f.addEventListener("input",rememberDuration));
+ preset.addEventListener("change",()=>{if(preset.value){fillDuration(Number(preset.value));rememberDuration();}else durationFields[0].focus();});
+ function rememberAlarm(){if(alarmInput.validity.valid){saved.alarmTime=alarmInput.value;save();}}
+ alarmInput.addEventListener("input",rememberAlarm);alarmInput.addEventListener("change",rememberAlarm);
  function timer(){
   set("#timer-read",span(timerEnd===null?remaining??inputMS():timerEnd-Date.now()));
   $("#timer-pause").disabled=timerEnd===null&&!(remaining>0);
@@ -114,24 +198,23 @@ if(typeof document!=="undefined"){
  }
  function audioStatus(target,text){set(target,text);enableAudio().then(ok=>{if(!ok&&$(target).textContent===text)set(target,text+" Ton nicht freigegeben.");});}
  $("#timer-form").addEventListener("submit",e=>{e.preventDefault();const ms=inputMS();if(ms<=0){set("#timer-state","Gib eine Dauer größer als null ein.");return;}
-  timerEnd=Date.now()+ms;remaining=null;timer();audioStatus("#timer-state","Timer läuft.");});
+  rememberDuration();stopPreview();stopSignal("timer");timerEnd=Date.now()+ms;remaining=null;timer();audioStatus("#timer-state","Timer läuft.");});
  $("#timer-pause").addEventListener("click",()=>{
   if(timerEnd!==null){remaining=Math.max(0,timerEnd-Date.now());timerEnd=null;set("#timer-state","Timer pausiert.");}
   else if(remaining>0){timerEnd=Date.now()+remaining;remaining=null;audioStatus("#timer-state","Timer läuft.");}timer();
  });
- $("#timer-reset").addEventListener("click",()=>{timerEnd=null;remaining=null;set("#timer-state","");timer();});
- $("#timer-form").addEventListener("input",()=>{if(timerEnd===null&&remaining===null)timer();});
+ $("#timer-reset").addEventListener("click",()=>{timerEnd=null;remaining=null;stopSignal("timer");set("#timer-state","");timer();});
  $("#alarm-form").addEventListener("submit",e=>{
   e.preventDefault();const [h,m]=$("#alarm").value.split(":").map(Number);if(!Number.isInteger(h)||!Number.isInteger(m))return;
-  alarmEnd=+nextAlarm(Date.now(),h,m);$("#alarm-off").disabled=false;
+  rememberAlarm();stopPreview();stopSignal("alarm");alarmEnd=+nextAlarm(Date.now(),h,m);$("#alarm-off").disabled=false;
   audioStatus("#alarm-state","Wecker gestellt für "+new Intl.DateTimeFormat("de-DE",{weekday:"long",hour:"2-digit",minute:"2-digit"}).format(alarmEnd)+" Uhr.");
  });
- $("#alarm-off").addEventListener("click",()=>{alarmEnd=null;$("#alarm-off").disabled=true;set("#alarm-state","Kein Wecker gestellt.");});
+ $("#alarm-off").addEventListener("click",()=>{alarmEnd=null;stopSignal("alarm");set("#alarm-state","Kein Wecker gestellt.");});
  function tick(){
   const n=Date.now();if(mode==="weltuhr"&&Math.floor(n/1000)!==Math.floor(lastClock/1000))clock();
-  if(timerEnd!==null&&n>=timerEnd){timerEnd=null;remaining=0;set("#timer-state","Timer abgelaufen.");notice("Der Timer ist abgelaufen.");tone();}
-  if(alarmEnd!==null&&n>=alarmEnd){alarmEnd=null;$("#alarm-off").disabled=true;set("#alarm-state","Weckzeit erreicht.");notice("Die Weckzeit ist erreicht.");tone();}
-  if(mode==="timer"){if(sw!==null)stop();timer();}
+  if(timerEnd!==null&&n>=timerEnd){timerEnd=null;remaining=0;set("#timer-state","Timer abgelaufen.");signalEnded("timer");}
+  if(alarmEnd!==null&&n>=alarmEnd){alarmEnd=null;set("#alarm-state","Weckzeit erreicht.");signalEnded("alarm");}
+  if(mode==="stoppuhr"&&sw!==null)stop();if(mode==="timer")timer();
  }
  setInterval(tick,55);document.addEventListener("visibilitychange",tick);window.addEventListener("pageshow",tick);
  let activeDay=key(new Date()),shown=localDay(new Date().getFullYear(),new Date().getMonth(),1),schoolData=null,schoolFailed=false;
