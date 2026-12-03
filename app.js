@@ -415,6 +415,7 @@ if(typeof document!=="undefined"){
   const row=el("li","","alarm-entry"),info=el("div"),clock=el("strong",alarmClock.format(target)+" Uhr","alarm-time");
   const date=el("p","","hint"),count=el("p","Noch "+span(target-now),"alarm-count");
   count.setAttribute("role","timer");
+  row.tabIndex=-1;
   info.append(clock,date,count);
   const remove=el("button","Entfernen");
   remove.type="button";remove.setAttribute("aria-label","Wecker um "+alarmClock.format(target)+" Uhr entfernen");
@@ -429,6 +430,16 @@ if(typeof document!=="undefined"){
   $("#alarm-list").insertBefore(row,alarms.get(following)?.row??null);
   alarms.set(target,{row,date,count});$("#alarm-empty").hidden=true;
   updateAlarms(now);
+  return row;
+ }
+ function revealAlarm(row){
+  row.focus({preventScroll:true});
+  requestAnimationFrame(()=>{
+   if(!row.isConnected||mode!=="wecker"||document.activeElement!==row)return;
+   const stickyBottom=$(".sticky").getBoundingClientRect().bottom;
+   const top=Math.max(0,window.scrollY+row.getBoundingClientRect().top-stickyBottom-12);
+   window.scrollTo({top,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+  });
  }
  function updateAlarms(now){
   alarmPreview(now);
@@ -448,9 +459,11 @@ if(typeof document!=="undefined"){
  $("#alarm-form").addEventListener("submit",e=>{
   e.preventDefault();if(!alarmFields.every(f=>f.validity.valid))return;
   const [h,m]=alarmFields.map(f=>Number(f.value)),now=Date.now(),target=+nextAlarm(now,h,m);
-  if(alarms.has(target)){set("#alarm-state","Für "+alarmClock.format(target)+" Uhr ist schon ein Wecker gestellt.");return;}
-  rememberAlarm();stopPreview();addAlarm(target,now);
+  const existing=alarms.get(target);
+  if(existing){set("#alarm-state","Für "+alarmClock.format(target)+" Uhr ist schon ein Wecker gestellt.");revealAlarm(existing.row);return;}
+  rememberAlarm();stopPreview();const row=addAlarm(target,now);
   audioStatus("#alarm-state","Wecker für "+alarmClock.format(target)+" Uhr hinzugefügt.");
+  revealAlarm(row);
  });
  let lastAlarmSecond=-1;
  function tick(){

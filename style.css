@@ -55,3 +55,4 @@
 #show-holidays{margin-inline-start:auto}
 @media(max-width:520px){#show-holidays{margin-inline-start:0}}
 .crumb-parent a{padding:.1rem .15rem}
+.alarm-entry:focus{outline:2px solid var(--mint);outline-offset:3px;border-radius:.28rem}
