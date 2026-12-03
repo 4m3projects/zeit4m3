@@ -151,10 +151,19 @@ test("Offline-Datei enthält Anwendung und Daten ohne externe Skripte oder Stile
  assert.match(html,/<html lang="de" data-offline/);
  assert.match(html,/<nav id="utility-bar"/);
  assert.doesNotMatch(html,/<script[^>]+src=|<link rel="stylesheet"/);
- for(const [id,file] of [["offline-feriendaten","ferien-archiv.json"],["offline-map-data","world-time-zones.json"]]){
+ for(const [id,file] of [["offline-feriendaten","ferien-archiv.json"],["offline-map-data","world-time-zones.json"],["offline-help-data","help.json"]]){
   const json=html.match(new RegExp('<script type="application/json" id="'+id+'">([\\s\\S]+?)<\\/script>'));
   assert.ok(json);
   assert.deepEqual(JSON.parse(json[1]),require("./"+file));
  }
  assert.ok(html.includes('Astronomy Engine')||html.includes('Astronomy library'));
+});
+
+test("Jede Ansicht hat ein verständliches Hilfethema",()=>{
+ const topics=require("./help.json");
+ assert.deepEqual(Object.keys(topics),["weltuhr","stoppuhr","timer","wecker","kalender","ferien"]);
+ for(const topic of Object.values(topics)){
+  assert.ok(topic.title&&topic.intro&&topic.note);
+  assert.ok(topic.steps.length>=3&&topic.steps.every(step=>typeof step==="string"&&step.length>20));
+ }
 });

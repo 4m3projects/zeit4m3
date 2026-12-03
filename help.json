@@ -1,0 +1,66 @@
+{
+  "weltuhr": {
+    "title": "Weltuhr",
+    "intro": "Vergleiche deine Ortszeit mit der Zeit in anderen Städten und Regionen.",
+    "steps": [
+      "Wähle bei „Weltuhr“ eine Stadt und tippe auf „Hinzufügen“. Mit „Entfernen“ nimmst du sie wieder aus der Liste.",
+      "Tippe auf der „Zeitzonenkarte“ auf eine Region, um ihre Ortszeit zu sehen. Mit „Zur Weltuhr hinzufügen“ legst du diese Uhr in deiner Liste ab.",
+      "Zoome mit zwei Fingern oder mit „+“ und „−“. „Ganze Welt“ setzt die Karte zurück. Unter „Aktueller Abstand zu UTC“ kannst du Regionen mit demselben Zeitversatz hervorheben."
+    ],
+    "note": "Die Zeit folgt der Uhr deines Geräts. Sommerzeit und Datumswechsel berücksichtigt Zeit4M3 je Zeitzone."
+  },
+  "stoppuhr": {
+    "title": "Stoppuhr",
+    "intro": "Miss deine Zeit und halte Zwischenzeiten oder mehrere Durchläufe fest.",
+    "steps": [
+      "Tippe auf „Start“. „Runde“ hält eine Zwischenzeit fest, ohne die Stoppuhr anzuhalten. „Pause“ hält die Messung an. Tippe auf „Weiter“, um die Messung fortzusetzen.",
+      "Mit „Speichern & zurücksetzen“ legst du den Durchlauf samt Runden im „Verlauf“ ab und beginnst wieder bei null.",
+      "Öffne bei Bedarf „Beschriftung hinzufügen“ und benenne den Durchlauf. „Verlauf löschen“ leert die gespeicherten Durchläufe nach deiner Bestätigung.",
+      "Über „Teilen“ kannst du deine Ansicht weitergeben. Schalte „Beschriftungen mitteilen“ nur ein, wenn die Empfänger diese Namen oder Notizen sehen dürfen."
+    ],
+    "note": "„Vollbild“ blendet unten die Werkzeugleiste aus. Mit „Vollbild beenden“ holst du sie zurück, ohne die laufende Messung zu stoppen."
+  },
+  "timer": {
+    "title": "Timer",
+    "intro": "Stell einen Countdown ein, zum Beispiel für eine Pause oder fürs Kochen.",
+    "steps": [
+      "Wähle eine Dauer bei „Schnellauswahl“ oder gib Stunden, Minuten und Sekunden direkt ein. Alternativ kannst du die Werte wischen oder mit den Pfeiltasten ändern.",
+      "Unter „Signalton“ stellst du die Lautstärke und die Signaldauer ein. „Testton“ lässt dich die Lautstärke vor dem Start prüfen.",
+      "Tippe auf „Start“. Mit „Pause“ hältst du den Countdown an, mit „Fortsetzen“ läuft er weiter. „Zurücksetzen“ beendet den Countdown und zeigt wieder die gewählte Dauer.",
+      "Bei „Bis zum Ausschalten“ stoppt „Ton ausschalten“ den Alarm am Ende der eingestellten Dauer."
+    ],
+    "note": "Lass die Seite geöffnet und das Gerät wach. Bei gesperrtem Bildschirm oder im Hintergrund kann sich das Signal verspäten oder ausbleiben."
+  },
+  "wecker": {
+    "title": "Wecker",
+    "intro": "Stell einen oder mehrere einmalige Wecker. Jeder Eintrag zeigt dir, wann der Wecker klingelt und wie viel Zeit noch bleibt.",
+    "steps": [
+      "Gib Stunden und Minuten ein. „Jetzt übernehmen“ trägt die Gerätezeit als Ausgangspunkt ein, stellt aber noch keinen Wecker.",
+      "Prüfe die angezeigte Weckzeit und wähle „Wecker hinzufügen“. Liegt die Zeit heute schon zurück, ist der Wecker für morgen gestellt.",
+      "Unter „Signalton für alle Wecker“ stellst du Lautstärke und Dauer ein. „Testton“ spielt zur Probe. Nach dem Neuladen tippe bei Bedarf auf „Weckton aktivieren“.",
+      "Unter „Gestellte Wecker“ kannst du einzelne Einträge über „Entfernen“ löschen. Geteilte Weckzeiten sind nur eine Vorschau und klingeln nicht."
+    ],
+    "note": "Der Browser-Wecker ersetzt keinen Handywecker. Nach dem Schließen des Tabs ist er nicht mehr aktiv. Im Hintergrund oder bei gesperrtem Bildschirm ist der Ton nicht zuverlässig."
+  },
+  "kalender": {
+    "title": "Kalender",
+    "intro": "Sieh Feiertage, Schulferien und auf Wunsch Sonnenzeiten oder Mondphasen in einer Monatsansicht.",
+    "steps": [
+      "Wähle dein „Bundesland“ und schalte „Feiertage“ oder „Schulferien“ nach Bedarf ein. Tippe auf einen Tag, um die Details zu sehen.",
+      "Wechsle mit „‹“ oder „›“ zum vorherigen oder nächsten Monat. „Heute“ führt zum heutigen Datum.",
+      "Unter „Kalender-Einstellungen“ kannst du „Mondphasen“ oder „Sonnenauf- und -untergang“ einschalten. Wähle für Sonnenzeiten einen Ort.",
+      "Mit „Ferien anzeigen“ öffnest du die Ferientermine des gewählten Bundeslands als Liste."
+    ],
+    "note": "Die Übersicht zeigt landesweite Termine. Schulinterne bewegliche Ferientage oder örtliche Sonderregeln können abweichen."
+  },
+  "ferien": {
+    "title": "Ferienübersicht",
+    "intro": "Sieh die Schulferien eines Bundeslands als Liste für ein bestimmtes Schuljahr.",
+    "steps": [
+      "Wähle das „Bundesland“ und das „Schuljahr“. Die Liste „Ferientermine“ aktualisiert sich direkt.",
+      "Tippe in einem Ferieneintrag auf „Im Kalender öffnen“, wenn du den Zeitraum in der Monatsansicht sehen möchtest.",
+      "Nutze „Kalender“ in der Brotkrümelnavigation, wenn du zur allgemeinen Monatsansicht zurückmöchtest."
+    ],
+    "note": "Die Termine stammen aus dem KMK-Ferienkalender. Schulinterne bewegliche Ferientage und örtliche Sonderregeln prüfst du am besten bei deiner Schule."
+  }
+}

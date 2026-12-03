@@ -141,3 +141,19 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 /* Marke und Teilen rahmen die Werkzeugleiste ein. */
 .utility-inner>button:nth-child(2){margin-inline-end:auto}
 .utility-inner>button:nth-last-child(2){margin-inline-start:auto}
+
+
+/* Hilfe bleibt oben rechts erreichbar, auch auf schmalen und Vollbild-Ansichten. */
+.help-trigger{display:grid;place-items:center;min-width:44px;width:44px;height:44px;padding:0;justify-self:end;margin-inline-start:auto;color:var(--mint);font-size:1.15rem;font-weight:800}
+@media(max-width:670px){
+ .top,:root[data-focus-mode] .top{grid-template-columns:minmax(0,1fr) auto auto}
+ .top .brand{grid-column:1;grid-row:1}
+ .top .help-trigger{grid-column:3;grid-row:1}
+}
+.help-dialog{max-height:85vh;max-height:min(85dvh,44rem);overflow:auto}
+.help-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+.help-head form{margin:0}
+.help-dialog select{width:100%}
+.help-dialog h3{margin:.8rem 0 .25rem;font-size:1.1rem}
+.help-dialog ol{padding-inline-start:1.35rem}
+.help-dialog li+li{margin-block-start:.45rem}
