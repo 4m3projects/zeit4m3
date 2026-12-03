@@ -98,3 +98,6 @@ body{padding-bottom:var(--utility-size,calc(4rem + env(safe-area-inset-bottom,0p
 .utility-bar svg{width:1rem;height:1rem;flex:none}
 @media(max-width:670px){.top{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:360px){.utility-inner{gap:.3rem}.utility-bar :is(.utility-action,.share-trigger){padding-inline:.38rem;gap:.22rem;font-size:.81rem}}
+/* Die bestehende Navigation bleibt auch bei Displayausschnitten bedienbar. */
+.sticky{padding-top:env(safe-area-inset-top,0px)}
+body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
