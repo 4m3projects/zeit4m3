@@ -136,9 +136,29 @@ if(typeof document!=="undefined"){
  if(en&&!offlineCopy)offlineDownload.href=lang.url(offlineDownload.href,"en").href;
  const utilityDock=$("#utility-dock");
  $("#offline-copy-note").hidden=!offlineCopy;$("#offline-save").hidden=offlineCopy;
+ const openers=new WeakMap();
+ function openSiteDialog(dialog,opener,fallback){
+  if(dialog.open)return;
+  openers.set(dialog,{opener,fallback});
+  dialog.returnValue="";
+  dialog.showModal();
+  dialog.querySelector(".dialog-body").scrollTop=0;
+ }
+ for(const dialog of all(".site-dialog"))dialog.addEventListener("close",()=>{
+  const entry=openers.get(dialog);
+  openers.delete(dialog);
+  if(!entry)return;
+  // Wait until close actions (for example deleting the last history entry)
+  // have updated which controls are still available.
+  requestAnimationFrame(()=>{
+   if(document.querySelector(".site-dialog[open]"))return;
+   const control=entry.opener.disabled||entry.opener.closest("[hidden]")?entry.fallback:entry.opener;
+   control?.focus({preventScroll:true});
+  });
+ });
  const offlineDialog=$("#offline-dialog");
  if(!offlineCopy){
-  $("#offline-save").addEventListener("click",()=>offlineDialog.showModal());
+  $("#offline-save").addEventListener("click",e=>openSiteDialog(offlineDialog,e.currentTarget));
   $("#offline-confirm").addEventListener("click",()=>offlineDialog.close());
  }
  function fitUtilityDock(){
@@ -215,7 +235,7 @@ if(typeof document!=="undefined"){
  if(lightScheme.addEventListener)lightScheme.addEventListener("change",()=>applyTheme(themeChoice));
  else if(lightScheme.addListener)lightScheme.addListener(()=>applyTheme(themeChoice));
  window.addEventListener("storage",event=>{if(event.key===themeKey||event.key===null)applyTheme(getTheme());});
- $("#theme-open").addEventListener("click",()=>themeDialog.showModal());
+ $("#theme-open").addEventListener("click",e=>openSiteDialog(themeDialog,e.currentTarget));
  function appData(name,url){
   const embedded=document.getElementById(name);
   if(embedded)return Promise.resolve().then(()=>JSON.parse(embedded.textContent));
@@ -286,7 +306,7 @@ if(typeof document!=="undefined"){
   if(helpDialog.open)return;
   helpSelect.value=mode;
   loadHelp();
-  helpDialog.showModal();
+  openSiteDialog(helpDialog,helpOpen);
  }
  helpOpen.addEventListener("click",openHelp);
  helpRetry.addEventListener("click",loadHelp);
@@ -302,7 +322,6 @@ if(typeof document!=="undefined"){
    url.searchParams.delete("hilfe");
    try{history.replaceState(history.state,"",url);}catch{/* Lokale Dateivorschau. */}
   }
-  helpOpen.focus({preventScroll:true});
  });
 
  function route(){
@@ -642,7 +661,7 @@ if(typeof document!=="undefined"){
   sw=null;swAccum=0;lapTimes=[];renderLaps();stop();
  });
  $("#stop-lap").addEventListener("click",()=>{lapTimes.push(ticks(elapsed()));$("#laps").prepend(lapItem(lapTimes,lapTimes.length-1));});
- $("#stop-clear").addEventListener("click",()=>{$("#stop-clear-dialog").returnValue="";$("#stop-clear-dialog").showModal();});
+ $("#stop-clear").addEventListener("click",e=>openSiteDialog($("#stop-clear-dialog"),e.currentTarget,$("#stop-start")));
  $("#stop-clear-dialog").addEventListener("close",()=>{
   if($("#stop-clear-dialog").returnValue!=="clear")return;
   stopHistory=[];saveStopHistory();renderStopHistory();
@@ -1126,12 +1145,12 @@ if(typeof document!=="undefined"){
   $("#share-options").hidden=!openShareURL;
   $("#share-native").hidden=!openShareURL||typeof navigator.share!=="function";
  }
- $("#share-page").addEventListener("click",()=>{
+ $("#share-page").addEventListener("click",e=>{
   shareView=mode;shareSnapshot=shareValues();
   hasShareLabels=shareView==="stoppuhr"&&Boolean(shareSnapshot[3]||shareSnapshot[2].some(run=>run[3]));
   shareLabels.checked=false;$("#share-label-option").hidden=!hasShareLabels;
   shareTitle=views[mode]+" · Zeit4M3";set("#share-title",en?"Share "+views[mode].toLowerCase():views[mode]+" teilen");
-  refreshShareDialog();shareDialog.showModal();
+  refreshShareDialog();openSiteDialog(shareDialog,e.currentTarget);
  });
  shareLabels.addEventListener("change",refreshShareDialog);
  $("#share-copy").addEventListener("click",async()=>{

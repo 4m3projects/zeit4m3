@@ -175,7 +175,7 @@ test("Die Timer-Hilfe enthält dasselbe lokale Bild online und in der Offline-Da
  assert.ok(json);
  const offlineTopics=JSON.parse(json[1]);
  assert.ok(topics.timer.images.length>0);
- assert.match(html,/<button id="help-close"[^>]+aria-label="Schließen"[^>]*>×<\/button><\/form><\/div><div class="help-body"/);
+ assert.match(html,/<button id="help-close"[^>]+aria-label="Schließen"[^>]*>×<\/button><\/form><\/div><div class="dialog-body help-body"/);
  assert.match(html,/<p id="help-intro"><\/p><div id="help-images"><\/div><ol id="help-steps">/);
  for(const [key,topic] of Object.entries(offlineTopics)){
   for(const image of topic.images||[]){
@@ -212,6 +212,17 @@ test("Englische Hilfe deckt alle englischen Ansichten ab und ist offline eingebe
  assert.match(html,/id="offline-help-data-en"/);
  assert.match(html,/id="lang-en"[^>]+lang="en"/);
  assert.doesNotMatch(html,/<script[^>]+src=|<link rel="stylesheet"/);
+});
+
+
+test("Alle Zeit4M3-Pop-ups verwenden denselben zugänglichen Dialogkopf und getrennten Scrollkörper",()=>{
+ const html=require("node:fs").readFileSync(require("node:path").join(__dirname,"index.html"),"utf8");
+ const modals=[...html.matchAll(/<dialog\b[^>]*id="([^"]+)"[^>]*>[\s\S]*?<\/dialog>/g)];
+ assert.deepEqual(modals.map(m=>m[1]),["help-dialog","theme-dialog","share-dialog","stop-clear-dialog","offline-dialog"]);
+ for(const [markup,id] of modals){
+  assert.match(markup,/<div class="dialog-head(?: help-head)?"><h2 id="[^"]+">[^<]+<\/h2><form method="dialog"><button[^>]+class="dialog-close(?: help-close)?"[^>]+aria-label="Schließen"[^>]+autofocus>×<\/button><\/form><\/div><div class="dialog-body(?: help-body)?"[^>]+tabindex="0">/,id);
+  assert.equal((markup.match(/\bautofocus\b/g)||[]).length,1,id);
+ }
 });
 
 
