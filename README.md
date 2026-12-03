@@ -4,6 +4,8 @@ Uhr, Weltuhr, Stoppuhr, Timer, Browser-Wecker und Kalender. Statische Website im
 
 Der Wecker ist ein einmaliger Browseralarm, kein Ersatz für den Systemwecker. Timer und Wecker haben getrennte, lokal gespeicherte Einstellungen für Lautstärke und Signaldauer (einmal kurz oder bis zum Ausschalten). Der Testton spielt immer nur kurz. Ein laufendes Signal lässt sich auch auf einer anderen Ansicht in der Hinweisleiste ausschalten. Der Browser muss die Seite weiterhin ausführen. Absolute Zeitziele vermeiden Zählfehler bei gedrosselten Tabs, garantieren aber keine pünktliche Wiedergabe im Hintergrund.
 
+Zeiteingabe: Zahlen direkt eingeben oder auf Touchscreens nach oben und unten wischen. Die Plus- und Minustasten ändern bei kurzem Tippen einen Schritt und wiederholen beim Halten. Die Zeiteinheiten laufen einzeln um (z. B. 59 → 00).
+
 ## Kalenderdaten
 
 - Schulferien des Schuljahres 2026/27 für alle 16 Länder, aus den landesweisen [KMK-ICS-Dateien](https://www.kmk.org/service/ferienregelung/ferienkalender.html). Das Ende eines ICS-Intervalls ist exklusiv. Bewegliche und örtliche Sondertermine bitte vor Ort prüfen.

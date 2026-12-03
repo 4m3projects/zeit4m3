@@ -33,7 +33,12 @@ function nextAlarm(now,hh,mm){
  if(d<=now){d.setDate(d.getDate()+1);d.setHours(hh,mm,0,0);}
  return d;
 }
-if(typeof module!=="undefined")module.exports={regions,easter,holidays,nextAlarm,span,key};
+function stepTime(value,maximum,steps){
+ const n=Number(value), base=Number.isFinite(n)?Math.min(maximum,Math.max(0,Math.trunc(n))):0;
+ const size=maximum+1;
+ return ((base+steps)%size+size)%size;
+}
+if(typeof module!=="undefined")module.exports={regions,easter,holidays,nextAlarm,span,key,stepTime};
 if(typeof document!=="undefined"){
  const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
  const el=(tag,txt,cls)=>{const a=document.createElement(tag);if(txt)a.textContent=txt;if(cls)a.className=cls;return a;};
@@ -169,18 +174,75 @@ if(typeof document!=="undefined"){
  $("#stop-reset").addEventListener("click",()=>{sw=null;swAccum=0;laps=0;lastLap=0;$("#laps").replaceChildren();stop();});
  $("#stop-lap").addEventListener("click",()=>{const t=elapsed(),a=el("li",span(t-lastLap,true)+" · Gesamt "+span(t,true));a.value=++laps;lastLap=t;$("#laps").prepend(a);});
  let timerEnd=null,remaining=null,alarmEnd=null;
- const durationFields=["hours","minutes","seconds"].map(id=>$("#"+id)),preset=$("#timer-preset"),alarmInput=$("#alarm");
+ const durationFields=["hours","minutes","seconds"].map(id=>$("#"+id)),preset=$("#timer-preset");
+ const alarmFields=[$("#alarm-hours"),$("#alarm-minutes")];
+ for(const input of all("[data-time-part]")){
+  const name=input.labels[0].textContent;
+  const change=steps=>{
+   input.value=pad(stepTime(input.value,Number(input.max),steps));
+   input.dispatchEvent(new Event("input",{bubbles:true}));
+  };
+  const keys=el("div","","time-keys");
+  for(const [delta,label,sign] of [[-1,"verringern","−"],[1,"erhöhen","+"]]){
+   const button=el("button",sign);
+   button.type="button";button.setAttribute("aria-label",name+" "+label);
+   let delay,interval,pointer=null,repeated=false;
+   const stop=()=>{clearTimeout(delay);clearInterval(interval);pointer=null;};
+   button.addEventListener("pointerdown",e=>{
+    if(!e.isPrimary||e.button!==0||pointer!==null)return;
+    pointer=e.pointerId;repeated=false;button.setPointerCapture(pointer);
+    delay=setTimeout(()=>{repeated=true;change(delta);interval=setInterval(()=>change(delta),85);},380);
+   });
+   for(const event of ["pointerup","pointercancel","lostpointercapture"]){
+    button.addEventListener(event,e=>{if(e.pointerId===pointer)stop();});
+   }
+   button.addEventListener("keydown",e=>{
+    if((e.key===" "||e.key==="Enter")&&e.repeat)e.preventDefault();
+   });
+   button.addEventListener("click",e=>{if(e.detail===0||!repeated)change(delta);repeated=false;});
+   button.addEventListener("contextmenu",e=>e.preventDefault());
+   window.addEventListener("blur",stop);
+   document.addEventListener("visibilitychange",()=>{if(document.hidden)stop();});
+   window.addEventListener("hashchange",stop);
+   keys.append(button);
+  }
+  input.after(keys);
+  let drag=null,ignoreClick=false;
+  input.addEventListener("pointerdown",e=>{
+   if(e.pointerType!=="touch"||!e.isPrimary)return;
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,steps:0};ignoreClick=false;
+  });
+  input.addEventListener("pointermove",e=>{
+   if(!drag||drag.id!==e.pointerId)return;
+   const dy=drag.y-e.clientY,dx=e.clientX-drag.x;
+   if(!ignoreClick){
+    if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>12){drag=null;return;}
+    if(Math.abs(dy)<14)return;
+    ignoreClick=true;input.setPointerCapture(e.pointerId);
+   }
+   const steps=Math.trunc(dy/14);
+   if(steps!==drag.steps){change(steps-drag.steps);drag.steps=steps;}
+  });
+  for(const event of ["pointerup","pointercancel"]){
+   input.addEventListener(event,e=>{if(drag?.id===e.pointerId)drag=null;});
+  }
+  input.addEventListener("click",e=>{if(ignoreClick&&(e.pointerType==="touch"||e.sourceCapabilities?.firesTouchEvents)){e.preventDefault();ignoreClick=false;}});
+  input.addEventListener("blur",()=>{if(input.validity.valid)input.value=pad(Number(input.value));});
+  if(input.validity.valid)input.value=pad(Number(input.value));
+ }
  const presets=new Set([...preset.options].slice(1).map(o=>Number(o.value)));
  function inputMS(){const [h,m,s]=durationFields.map(f=>Number(f.value));return (h*3600+m*60+s)*1000;}
  function fillDuration(s){
   const values=[Math.floor(s/3600),Math.floor(s/60)%60,s%60];
-  durationFields.forEach((f,i)=>{f.value=values[i];});
+  durationFields.forEach((f,i)=>{f.value=pad(values[i]);});
  }
  function syncPreset(){
   const seconds=inputMS()/1000;preset.value=presets.has(seconds)?String(seconds):"";
  }
  if(Number.isInteger(saved.timerDuration)&&saved.timerDuration>=0&&saved.timerDuration<=86399)fillDuration(saved.timerDuration);
- if(typeof saved.alarmTime==="string"&&/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(saved.alarmTime))alarmInput.value=saved.alarmTime;
+ if(typeof saved.alarmTime==="string"&&/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(saved.alarmTime)){
+  const parts=saved.alarmTime.split(":");alarmFields.forEach((f,i)=>{f.value=parts[i];});
+ }
  syncPreset();
  function rememberDuration(){
   syncPreset();
@@ -189,8 +251,8 @@ if(typeof document!=="undefined"){
  }
  durationFields.forEach(f=>f.addEventListener("input",rememberDuration));
  preset.addEventListener("change",()=>{if(preset.value){fillDuration(Number(preset.value));rememberDuration();}else durationFields[0].focus();});
- function rememberAlarm(){if(alarmInput.validity.valid){saved.alarmTime=alarmInput.value;save();}}
- alarmInput.addEventListener("input",rememberAlarm);alarmInput.addEventListener("change",rememberAlarm);
+ function rememberAlarm(){if(alarmFields.every(f=>f.validity.valid)){saved.alarmTime=alarmFields.map(f=>pad(Number(f.value))).join(":");save();}}
+ alarmFields.forEach(f=>f.addEventListener("input",rememberAlarm));
  function timer(){
   set("#timer-read",span(timerEnd===null?remaining??inputMS():timerEnd-Date.now()));
   $("#timer-pause").disabled=timerEnd===null&&!(remaining>0);
@@ -205,7 +267,7 @@ if(typeof document!=="undefined"){
  });
  $("#timer-reset").addEventListener("click",()=>{timerEnd=null;remaining=null;stopSignal("timer");set("#timer-state","");timer();});
  $("#alarm-form").addEventListener("submit",e=>{
-  e.preventDefault();const [h,m]=$("#alarm").value.split(":").map(Number);if(!Number.isInteger(h)||!Number.isInteger(m))return;
+  e.preventDefault();const [h,m]=alarmFields.map(f=>Number(f.value));if(!Number.isInteger(h)||!Number.isInteger(m))return;
   rememberAlarm();stopPreview();stopSignal("alarm");alarmEnd=+nextAlarm(Date.now(),h,m);$("#alarm-off").disabled=false;
   audioStatus("#alarm-state","Wecker gestellt für "+new Intl.DateTimeFormat("de-DE",{weekday:"long",hour:"2-digit",minute:"2-digit"}).format(alarmEnd)+" Uhr.");
  });

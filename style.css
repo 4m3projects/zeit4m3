@@ -11,3 +11,9 @@
 #signals{padding:0 max(.65rem,calc((100vw - 1200px)/2)) .35rem}
 .signal-alert{margin:.35rem 0 0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.4rem;padding:.35rem .65rem}
 .timer-preset{display:grid;gap:.22rem;width:max-content;max-width:100%;margin:.65rem 0}
+.time-picker{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.85rem}
+.time-part{display:grid;grid-template-columns:1fr;gap:.2rem;width:5.25rem;text-align:center}
+.time-part input[type=number]{width:100%;padding:.4rem .3rem;text-align:center;font-size:1.55rem;font-weight:700;font-variant-numeric:tabular-nums;appearance:textfield;touch-action:pan-x pinch-zoom}
+.time-part input::-webkit-outer-spin-button,.time-part input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.time-keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.22rem}
+.time-keys button{padding:0;min-height:44px;font-size:1.2rem;touch-action:manipulation;user-select:none;-webkit-touch-callout:none}
