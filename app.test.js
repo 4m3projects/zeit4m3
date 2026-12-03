@@ -138,3 +138,10 @@ test("Geteilte Stoppuhr-Beschriftungen unterstützen UTF-8 und alte Links bleibe
  assert.deepEqual(readShare(legacy,"stoppuhr"),old);
  assert.equal(makeShareURL(href,"stoppuhr",[0,[],[],"X".repeat(101)]),null);
 });
+
+test("UTC-Legende zeigt auch halbe und Viertelstunden eindeutig",()=>{
+ const {utcLabel}=require("./app.js");
+ assert.equal(utcLabel(0),"UTC±00:00");
+ assert.equal(utcLabel(345),"UTC+05:45");
+ assert.equal(utcLabel(-210),"UTC−03:30");
+});
