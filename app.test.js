@@ -175,6 +175,7 @@ test("Die Timer-Hilfe enthält dasselbe lokale Bild online und in der Offline-Da
  assert.ok(json);
  const offlineTopics=JSON.parse(json[1]);
  assert.ok(topics.timer.images.length>0);
+ assert.match(html,/<p id="help-intro"><\/p><div id="help-images"><\/div><ol id="help-steps">/);
  for(const [key,topic] of Object.entries(offlineTopics)){
   for(const image of topic.images||[]){
    assert.ok(image.alt&&image.caption&&image.width>0&&image.height>0);
