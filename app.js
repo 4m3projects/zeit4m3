@@ -120,6 +120,28 @@ if(typeof document!=="undefined"){
  const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
  const el=(tag,txt,cls)=>{const a=document.createElement(tag);if(txt)a.textContent=txt;if(cls)a.className=cls;return a;};
  const set=(sel,s)=>{const a=$(sel);if(a.textContent!==s)a.textContent=s;};
+ const offlineCopy=document.documentElement.hasAttribute("data-offline");
+ const shareBase=offlineCopy?"https://4m3projects.github.io/zeit4m3/":location.href;
+ const utilityBar=$("#utility-bar");
+ $("#offline-copy-note").hidden=!offlineCopy;$("#offline-save").hidden=offlineCopy;
+ function fitUtilityBar(){
+  document.documentElement.style.setProperty("--utility-size",Math.ceil(utilityBar.getBoundingClientRect().height)+"px");
+ }
+ if(typeof ResizeObserver==="function")new ResizeObserver(fitUtilityBar).observe(utilityBar);
+ window.addEventListener("resize",fitUtilityBar);
+ fitUtilityBar();
+ function appData(name,url){
+  const embedded=document.getElementById(name);
+  if(embedded)return Promise.resolve().then(()=>JSON.parse(embedded.textContent));
+  return fetch(url).then(r=>{if(!r.ok)throw Error();return r.json();});
+ }
+ if(offlineCopy){
+  const source=$("#offline-map-data"),link=$("#zone-data-download");
+  if(source&&link){
+   const url=URL.createObjectURL(new Blob([source.textContent],{type:"application/json"}));
+   link.href=url;
+  }
+ }
  let saved={};try{saved=JSON.parse(localStorage.getItem("zeit4m3:v1"))||{};}catch{}
  function save(){try{localStorage.setItem("zeit4m3:v1",JSON.stringify(saved));}catch{}}
  const views={weltuhr:"Weltuhr",stoppuhr:"Stoppuhr",timer:"Timer",wecker:"Wecker",kalender:"Kalender",ferien:"Ferien"};
@@ -181,7 +203,7 @@ if(typeof document!=="undefined"){
  function loadZoneMap(){
   if(mapState!=="new")return;
   mapState="loading";
-  fetch("world-time-zones.json?v=2026f").then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{
+  appData("offline-map-data","world-time-zones.json?v=2026f").then(data=>{
    const frag=document.createDocumentFragment();
    for(const [z,d] of data.zones){
     const path=document.createElementNS(ns,"path");path.setAttribute("d",d);
@@ -734,7 +756,8 @@ if(typeof document!=="undefined"){
    const item=el("li","","ferien-item"),desc=el("div");
    desc.append(el("strong",name),el("p",format.format(start)+(a===key(last)?"":" bis "+format.format(last)),"hint"));
    const link=el("a","Im Kalender öffnen","ferien-open");
-   link.href=makeShareURL(location.href,"kalender",[start.getFullYear(),start.getMonth(),a,st,true,true,moonToggle.checked,sunToggle.checked,skyPlace.value])??"#kalender";
+   const target=makeShareURL(shareBase,"kalender",[start.getFullYear(),start.getMonth(),a,st,true,true,moonToggle.checked,sunToggle.checked,skyPlace.value]);
+   link.href=target?new URL(target).hash:"#kalender";
    item.append(desc,link);list.append(item);
   }
   set("#ferien-movable",Number.isInteger(entry.movable)?"Die Übersicht nennt "+entry.movable+(entry.movable===1?" beweglichen Ferientag.":" bewegliche Ferientage.")+" Die konkreten Termine legt die Schule vor Ort fest.":"");
@@ -923,7 +946,7 @@ if(typeof document!=="undefined"){
   const includeNames=hasShareLabels&&shareLabels.checked;
   let values=shareSnapshot;
   if(shareView==="stoppuhr"&&values&&!includeNames)values=[values[0],values[1],values[2].map(run=>run.slice(0,3))];
-  openShareURL=values===null?null:makeShareURL(location.href,shareView,values);
+  openShareURL=values===null?null:makeShareURL(shareBase,shareView,values);
   set("#share-description",openShareURL
    ?(includeNames?"Der Link enthält Zeiten und Beschriftungen. Wer ihn hat, kann sie lesen."
     :hasShareLabels?"Der Link enthält den aktuellen Stand ohne Beschriftungen.":"Der Link enthält den aktuellen Stand. Wer den Link hat, kann die enthaltenen Werte sehen.")
@@ -951,7 +974,7 @@ if(typeof document!=="undefined"){
   try{await navigator.share({title:shareTitle,url:openShareURL});}
   catch(e){if(e.name!=="AbortError")set("#share-status","Teilen war hier nicht möglich. Du kannst den Link kopieren.");}
  });
- fetch("ferien-archiv.json?v=1").then(r=>{if(!r.ok)throw Error();return r.json();}).then(r=>{
+ appData("offline-feriendaten","ferien-archiv.json?v=1").then(r=>{
   schoolArchive=r;
   ferienSelect.replaceChildren(...schoolYears().reverse().map(y=>new Option(y+"/"+(y+1),String(y))));
   ferienSelect.disabled=false;

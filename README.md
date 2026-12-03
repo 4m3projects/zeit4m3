@@ -28,3 +28,7 @@ Mondphasen und Sonnenzeiten sind standardmäßig ausgeblendet. Die Berechnung l�
 ## Lokal testen
 
 `node --test app.test.js`; danach `python3 -m http.server 8000` und `http://localhost:8000/` aufrufen. Für GitHub Pages im Repository unter Settings → Pages als Quelle „GitHub Actions“ wählen.
+
+## Offline-Version
+
+In der fest sichtbaren unteren Werkzeugleiste lädt **Offline speichern** eine eigenständige HTML-Datei herunter. Sie enthält Weltuhr, Zeitzonenkarte, Stoppuhr, Timer, Wecker und Kalender samt Ferien- und Astronomiedaten. Sie übernimmt keine persönlichen Einstellungen, Verläufe oder Weckzeiten aus der Online-Version. Links zu Quellen und die geteilten Ansichten verweisen weiterhin ins Internet. Die Datei wird in GitHub Pages automatisch erstellt; lokal: `node scripts/build-offline.js`.
