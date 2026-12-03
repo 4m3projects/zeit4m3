@@ -95,13 +95,13 @@ body{padding-bottom:var(--utility-size,calc(4rem + env(safe-area-inset-bottom,0p
 .utility-dock .alarm-audio-notice{margin:0 auto .35rem;max-width:min(48rem,calc(100% - max(.7rem,env(safe-area-inset-left,0px)) - max(.7rem,env(safe-area-inset-right,0px))));flex-wrap:wrap;font-size:.88rem}
 .alarm-audio-notice span{flex:1 1 16rem;line-height:1.35}
 .alarm-audio-notice button{margin-left:auto}
-.utility-bar{background:#0d1824;border-top:1px solid var(--line);padding:.38rem max(.7rem,env(safe-area-inset-right,0px)) calc(.38rem + env(safe-area-inset-bottom,0px)) max(.7rem,env(safe-area-inset-left,0px))}
-.utility-inner{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:.45rem;max-width:1200px;margin:auto}
-.utility-bar :is(.utility-action,.share-trigger){display:inline-flex;align-items:center;justify-content:center;gap:.33rem;min-height:44px;padding:.3rem .66rem;border:1px solid var(--line);border-radius:.58rem;background:var(--tile);color:var(--mint);text-decoration:none;font-size:.88rem;text-align:center;line-height:1.16}
-.utility-bar :is(.utility-action,.share-trigger):hover{background:var(--op)}
-.utility-bar svg{width:1rem;height:1rem;flex:none}
+.utility-bar{--utility-bg:#0d1824;--utility-button:#152333;--utility-line:#32455b;--utility-text:#edf5fd;--utility-hover:#22344a;--utility-active:#83eccf;background:var(--utility-bg);border-top:1px solid var(--utility-line);padding:.38rem max(.7rem,env(safe-area-inset-right,0px)) calc(.38rem + env(safe-area-inset-bottom,0px)) max(.7rem,env(safe-area-inset-left,0px))}
+.utility-inner{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:.35rem;max-width:75rem;margin:auto}
+.utility-bar :is(.utility-action,.share-trigger){display:inline-flex;align-items:center;justify-content:center;gap:.35rem;min-height:44px;padding:.3rem .6rem;border:1px solid var(--utility-line);border-radius:.55rem;background:var(--utility-button);color:var(--utility-text);text-decoration:none;font-size:.82rem;text-align:center;line-height:1.16}
+.utility-bar :is(.utility-action,.share-trigger):hover{background:var(--utility-hover)}
+.utility-bar :is(.utility-action,.share-trigger):focus-visible{outline-color:var(--utility-active)}
+.utility-bar svg{width:18px;height:18px;flex:none}
 @media(max-width:670px){.top{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:360px){.utility-inner{gap:.26rem}.utility-bar :is(.utility-action,.share-trigger){padding-inline:.32rem;gap:.19rem;font-size:.76rem}.utility-bar svg{width:.82rem;height:.82rem}}
 /* Die bestehende Navigation bleibt auch bei Displayausschnitten bedienbar. */
 .sticky{padding-top:env(safe-area-inset-top,0px)}
 body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
@@ -119,15 +119,10 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 .theme-choices legend{padding-inline:.25rem}
 .theme-choices label{display:flex;align-items:center;gap:.3rem;margin:0;padding:.25rem;min-height:44px;cursor:pointer}
 .theme-choices input{width:auto;margin:0;accent-color:var(--mint)}
-@media(max-width:440px){
- .utility-inner{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:.2rem}
- :root[data-offline] .utility-inner{grid-template-columns:repeat(4,minmax(0,1fr))}
- .utility-bar{padding-inline:max(.4rem,env(safe-area-inset-left,0px)) max(.4rem,env(safe-area-inset-right,0px))}
- .utility-bar :is(.utility-action,.share-trigger){flex-direction:column;padding:.28rem .14rem;gap:.16rem;min-width:0;font-size:clamp(.60rem,2.55vw,.72rem);line-height:1.04;overflow-wrap:anywhere}
-}
 :root[data-theme=light]{color-scheme:light;--bg:#edf3f7;--panel:#fff;--tile:#f7fbfd;--line:#8698a6;--text:#142c3d;--muted:#415b6d;--mint:#006451;--op:#e0edf3;--amber:#784000;--violet:#5d3f99}
 :root[data-theme=light] body{background:radial-gradient(ellipse at 45% 0,#e0eff8 0%,var(--bg) 62%)}
-:root[data-theme=light] :is(.sticky,.utility-bar){background:#f4f9fc}
+:root[data-theme=light] .sticky{background:#f4f9fc}
+:root[data-theme=light] .utility-bar{--utility-bg:#eef3f8;--utility-button:#fff;--utility-line:#aebdcb;--utility-text:#172637;--utility-hover:#dfebf3;--utility-active:#07675a}
 :root[data-theme=light] .top nav a[aria-current]{background:#d7eee5}
 :root[data-theme=light] .crumb{border-top-color:#c3d1db}
 :root[data-theme=light] .clock{background:linear-gradient(125deg,#dfedf7,var(--panel))}
