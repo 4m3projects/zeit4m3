@@ -1,4 +1,5 @@
 "use strict";
+const sky=typeof module!=="undefined"?require("./calendar-sky.js"):CalendarSky;
 const regions={BW:"Baden-Württemberg",BY:"Bayern",BE:"Berlin",BB:"Brandenburg",HB:"Bremen",HH:"Hamburg",HE:"Hessen",MV:"Mecklenburg-Vorpommern",NI:"Niedersachsen",NW:"Nordrhein-Westfalen",RP:"Rheinland-Pfalz",SL:"Saarland",SN:"Sachsen",ST:"Sachsen-Anhalt",SH:"Schleswig-Holstein",TH:"Thüringen"};
 const cities={"Europe/Berlin":"Berlin","Europe/London":"London","Europe/Paris":"Paris","Europe/Istanbul":"Istanbul","Europe/Zurich":"Zürich","Europe/Vienna":"Wien","America/New_York":"New York","America/Los_Angeles":"Los Angeles","America/Sao_Paulo":"São Paulo","Africa/Johannesburg":"Johannesburg","Asia/Dubai":"Dubai","Asia/Kolkata":"Neu-Delhi","Asia/Singapore":"Singapur","Asia/Tokyo":"Tokio","Asia/Seoul":"Seoul","Australia/Sydney":"Sydney","Pacific/Auckland":"Auckland","UTC":"UTC"};
 const pad=n=>String(n).padStart(2,"0");
@@ -58,8 +59,9 @@ function validShare(view,v){
  if(view==="stoppuhr")return exactArray(v,3)&&validRun([0,v[0],v[1]])&&Array.isArray(v[2])&&v[2].every(validRun);
  if(view==="timer")return exactArray(v,4)&&safeInt(v[0],0,86399)&&(v[1]===null||safeInt(v[1],0,86399000))&&safeInt(v[2],0,100)&&typeof v[3]==="boolean";
  if(view==="wecker")return exactArray(v,5)&&safeInt(v[0],0,23)&&safeInt(v[1],0,59)&&safeInt(v[2],0,100)&&typeof v[3]==="boolean"&&Array.isArray(v[4])&&v[4].every(a=>exactArray(a,2)&&timeStamp(a[0])&&safeInt(a[1],0,100000));
+ if(view==="ferien")return exactArray(v,2)&&safeInt(v[0],1950,2100)&&typeof v[1]==="string"&&Object.hasOwn(regions,v[1]);
  if(view==="kalender"){
-  if(!exactArray(v,6)||!safeInt(v[0],100,9999)||!safeInt(v[1],0,11)||typeof v[2]!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v[2])||typeof v[3]!=="string"||!Object.hasOwn(regions,v[3])||typeof v[4]!=="boolean"||typeof v[5]!=="boolean")return false;
+  if(!(exactArray(v,6)||exactArray(v,9)&&typeof v[6]==="boolean"&&typeof v[7]==="boolean"&&typeof v[8]==="string"&&Object.hasOwn(sky.places,v[8]))||!safeInt(v[0],100,9999)||!safeInt(v[1],0,11)||typeof v[2]!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v[2])||typeof v[3]!=="string"||!Object.hasOwn(regions,v[3])||typeof v[4]!=="boolean"||typeof v[5]!=="boolean")return false;
   const [y,m,d]=v[2].split("-").map(Number);
   return key(localDay(y,m-1,d))===v[2]&&y>=v[0]-1&&y<=v[0]+1;
  }
@@ -87,7 +89,7 @@ if(typeof document!=="undefined"){
  const set=(sel,s)=>{const a=$(sel);if(a.textContent!==s)a.textContent=s;};
  let saved={};try{saved=JSON.parse(localStorage.getItem("zeit4m3:v1"))||{};}catch{}
  function save(){try{localStorage.setItem("zeit4m3:v1",JSON.stringify(saved));}catch{}}
- const views={weltuhr:"Weltuhr",stoppuhr:"Stoppuhr",timer:"Timer",wecker:"Wecker",kalender:"Kalender"};
+ const views={weltuhr:"Weltuhr",stoppuhr:"Stoppuhr",timer:"Timer",wecker:"Wecker",kalender:"Kalender",ferien:"Ferien"};
  let mode="weltuhr";
  function route(){
   const h=location.hash.slice(1).split("?")[0];mode=Object.hasOwn(views,h)?h:"weltuhr";
@@ -95,7 +97,7 @@ if(typeof document!=="undefined"){
   all(".top nav a").forEach(a=>a.hash==="#"+mode?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
   set("#crumb",views[mode]);document.title=views[mode]+" · Zeit4M3";
   showShareNote();
-  if(mode==="kalender")calendar();if(mode==="weltuhr")clock();if(mode==="stoppuhr")stop();if(mode==="timer")timer();if(mode==="wecker")updateAlarms(Date.now());
+  if(mode==="kalender")calendar();if(mode==="ferien")renderFerien();if(mode==="weltuhr")clock();if(mode==="stoppuhr")stop();if(mode==="timer")timer();if(mode==="wecker")updateAlarms(Date.now());
  }
  window.addEventListener("hashchange",()=>{importShare();route();window.scrollTo(0,0);});
  const formats=new Map();
@@ -460,50 +462,142 @@ if(typeof document!=="undefined"){
   if(mode==="stoppuhr"&&sw!==null)stop();if(mode==="timer")timer();
  }
  setInterval(tick,55);document.addEventListener("visibilitychange",tick);window.addEventListener("pageshow",tick);
- let activeDay=key(new Date()),shown=localDay(new Date().getFullYear(),new Date().getMonth(),1),schoolData=null,schoolFailed=false;
+ let activeDay=key(new Date()),shown=localDay(new Date().getFullYear(),new Date().getMonth(),1),schoolFailed=false;
+ let schoolArchive=null,ferienYear=null;
+ const ferienRegion=$("#ferien-region"),ferienSelect=$("#ferien-year");
+ function asDay(k){const [y,m,d]=k.split("-").map(Number);return localDay(y,m-1,d);}
+ const schoolYears=()=>Object.keys(schoolArchive??{}).map(Number).sort((a,b)=>a-b);
+ function currentSchoolYear(){
+  const n=new Date();return n.getFullYear()-(n.getMonth()<8?1:0);
+ }
+ function chooseFerienYear(y,years){
+  return years.includes(y)?y:years.reduce((a,b)=>Math.abs(a-y)>Math.abs(b-y)?b:a,years[0]);
+ }
+ function renderFerien(){
+  const years=schoolYears(),st=ferienRegion.value,list=$("#ferien-list"),src=$("#ferien-source");
+  if(!years.length){
+   set("#ferien-status",schoolFailed?"Die Ferienübersicht konnte nicht geladen werden.":"Ferientermine werden geladen …");
+   return;
+  }
+  ferienYear=chooseFerienYear(ferienYear??currentSchoolYear(),years);
+  ferienSelect.value=String(ferienYear);
+  const dataset=schoolArchive[ferienYear],entry=dataset.states[st];
+  set("#holiday-title",regions[st]+" · "+ferienYear+"/"+(ferienYear+1));
+  set("#ferien-status",entry.events.length?"":"Keine landesweiten Termine aufgeführt.");
+  list.replaceChildren();src.replaceChildren();
+  const format=new Intl.DateTimeFormat("de-DE",{dateStyle:"medium"});
+  for(const [a,b,name] of entry.events){
+   const start=asDay(a),last=asDay(b);last.setDate(last.getDate()-1);
+   const item=el("li","","ferien-item"),desc=el("div");
+   desc.append(el("strong",name),el("p",format.format(start)+(a===key(last)?"":" bis "+format.format(last)),"hint"));
+   const link=el("a","Im Kalender öffnen","ferien-open");
+   link.href=makeShareURL(location.href,"kalender",[start.getFullYear(),start.getMonth(),a,st,true,true,moonToggle.checked,sunToggle.checked,skyPlace.value])??"#kalender";
+   item.append(desc,link);list.append(item);
+  }
+  set("#ferien-movable",Number.isInteger(entry.movable)?"Die Übersicht nennt "+entry.movable+(entry.movable===1?" beweglichen Ferientag.":" bewegliche Ferientage.")+" Die konkreten Termine legt die Schule vor Ort fest.":"");
+  const link=el("a","Offizielle KMK-Übersicht (PDF) ↗");
+  link.href=dataset.source;link.target="_blank";link.rel="noopener noreferrer";
+  src.append(link,document.createTextNode(" · Stand: "+dataset.version));
+ }
+ ferienRegion.replaceChildren(...Object.entries(regions).map(([z,n])=>new Option(n,z)));
+ ferienRegion.value=typeof saved.ferienRegion==="string"&&Object.hasOwn(regions,saved.ferienRegion)?saved.ferienRegion:typeof saved.region==="string"&&Object.hasOwn(regions,saved.region)?saved.region:"NW";
+ ferienRegion.addEventListener("change",()=>{saved.ferienRegion=ferienRegion.value;save();renderFerien();});
+ ferienSelect.addEventListener("change",()=>{ferienYear=Number(ferienSelect.value);saved.ferienYear=ferienYear;save();renderFerien();});
+ if(Number.isInteger(saved.ferienYear))ferienYear=saved.ferienYear;
  $("#region").replaceChildren(...Object.entries(regions).map(([z,n])=>new Option(n,z)));
  $("#region").value=Object.hasOwn(regions,saved.region)?saved.region:"NW";
  $("#holidays").checked=saved.holidays!==false;$("#school").checked=saved.school!==false;
- function dayEvents(k,region,map){
-  const h=$("#holidays").checked&&map[k],f=$("#school").checked&&schoolData?(schoolData.states[region]??[]).filter(([a,b])=>k>=a&&k<b).map(r=>r[2]):[];
+ const moonToggle=$("#show-moon"),sunToggle=$("#show-sun"),skyPlace=$("#sky-place");
+ moonToggle.checked=saved.showMoon===true;sunToggle.checked=saved.showSun===true;
+ skyPlace.replaceChildren(...Object.entries(sky.places).sort((a,b)=>a[1][0].localeCompare(b[1][0],"de")).map(([id,[name]])=>new Option(name,id)));
+ skyPlace.value=typeof saved.skyPlace==="string"&&Object.hasOwn(sky.places,saved.skyPlace)?saved.skyPlace:sky.regional[$("#region").value];
+ let skyLoading=false,skyFailed=false;
+ const moonCache=new Map();
+ function setupSky(){
+  $("#sky-place-label").hidden=!sunToggle.checked;
+  $("#moon-legend").hidden=!moonToggle.checked;
+  const enabled=moonToggle.checked||sunToggle.checked;
+  if(enabled&&!globalThis.Astronomy&&!skyLoading&&!skyFailed){
+   skyLoading=true;const script=document.createElement("script");script.src="vendor/astronomy.browser.min.js?v=865d3da";
+   script.addEventListener("load",()=>{skyLoading=false;skyFailed=!globalThis.Astronomy;if(mode==="kalender")calendar();});
+   script.addEventListener("error",()=>{skyLoading=false;skyFailed=true;if(mode==="kalender")calendar();});
+   document.head.append(script);
+  }
+  const status=enabled&&skyFailed?"Die astronomischen Daten konnten nicht geladen werden.":enabled&&skyLoading?"Astronomische Angaben werden geladen …":"";
+  set("#sky-status",status);$("#sky-status").hidden=!status;
+ }
+ for(const [input,field] of [[moonToggle,"showMoon"],[sunToggle,"showSun"],[skyPlace,"skyPlace"]]){
+  input.addEventListener("change",()=>{saved[field]=input===skyPlace?input.value:input.checked;save();calendar();});
+ }
+ function monthMoons(y,m,dayOffset){
+  if(!moonToggle.checked||!globalThis.Astronomy)return new Map();
+  const from=key(localDay(y,m,1-dayOffset)),to=key(localDay(y,m,42-dayOffset));
+  if(!moonCache.has(from)){
+   if(moonCache.size>=24)moonCache.delete(moonCache.keys().next().value);
+   moonCache.set(from,sky.quarters(globalThis.Astronomy,from,to));
+  }
+  return moonCache.get(from);
+ }
+ function dayEvents(k,region,map,periods){
+  const h=$("#holidays").checked&&map[k];
+  const f=[...new Set(periods.filter(([a,b])=>k>=a&&k<b).map(r=>r[2]))];
   return {h,f};
  }
  function calendar(){
+  setupSky();
   const y=shown.getFullYear(),m=shown.getMonth(),region=$("#region").value;
   const grid=$("#days"),forms=new Intl.DateTimeFormat("de-DE",{month:"long",year:"numeric"}),days=new Intl.DateTimeFormat("de-DE",{dateStyle:"full"});
   set("#month",forms.format(shown));grid.replaceChildren();
   const map={...holidays(y-1,region),...holidays(y,region),...holidays(y+1,region)};
-  const dayOffset=(shown.getDay()+6)%7,now=key(new Date());
+  const dayOffset=(shown.getDay()+6)%7,now=key(new Date()),moons=monthMoons(y,m,dayOffset);
+  const periods=$("#school").checked&&schoolArchive?[y-1,y].flatMap(year=>schoolArchive[year]?.states[region]?.events??[]):[];
   for(const n of ["Mo","Di","Mi","Do","Fr","Sa","So"])grid.append(el("span",n,"weekday"));
   for(let i=0;i<42;i++){
-   const d=localDay(y,m,1-dayOffset+i),k=key(d),events=dayEvents(k,region,map),b=el("button","","day");
-   b.type="button";b.dataset.day=k;b.setAttribute("aria-label",days.format(d)+[events.h,...events.f].filter(Boolean).map(s=>", "+s).join(""));
+   const d=localDay(y,m,1-dayOffset+i),k=key(d),events=dayEvents(k,region,map,periods),mark=moons.get(k),b=el("button","","day");
+   b.type="button";b.dataset.day=k;b.setAttribute("aria-label",days.format(d)+[events.h,...events.f,mark?.name].filter(Boolean).map(s=>", "+s).join(""));
    b.setAttribute("aria-pressed",k===activeDay);if(k===now)b.setAttribute("aria-current","date");if(d.getMonth()!==m)b.classList.add("outside");
    const marks=el("span","","marks");marks.setAttribute("aria-hidden","true");if(events.h)marks.append(el("span","●","h"));if(events.f.length)marks.append(el("span","●","f"));
+   if(mark){const icon=el("span",mark.icon,"moon-mark");icon.title=mark.name;marks.append(icon);}
    b.append(el("span",String(d.getDate()),"num"),marks);
    b.addEventListener("click",()=>{activeDay=k;if(d.getMonth()!==m){shown=localDay(d.getFullYear(),d.getMonth(),1);calendar();grid.querySelector('[data-day="'+k+'"]')?.focus();}else{all(".day").forEach(a=>a.setAttribute("aria-pressed",a===b));detail();}});
    grid.append(b);
   }
   function detail(){
-   const [yy,mm,dd]=activeDay.split("-").map(Number),events=dayEvents(activeDay,region,map),out=$("#day-detail");
+   const [yy,mm,dd]=activeDay.split("-").map(Number),events=dayEvents(activeDay,region,map,periods),out=$("#day-detail");
    out.replaceChildren(el("strong",days.format(localDay(yy,mm-1,dd))));
    const lines=[events.h,...events.f].filter(Boolean);
    if(lines.length){const l=el("ul");lines.forEach(s=>l.append(el("li",s)));out.append(l);}else out.append(el("p","Keine eingeblendeten Termine für diesen Tag.","hint"));
+   const engine=globalThis.Astronomy;
+   if(engine&&(moonToggle.checked||sunToggle.checked)){
+    const info=el("dl","","sky-details");
+    const add=(name,value)=>info.append(el("dt",name),el("dd",value));
+    if(!sky.supported(activeDay))add("Astronomie","Verfügbar für 1900 bis 2100.");
+    else {
+     if(moonToggle.checked)add("Mondphase",sky.moon(engine,activeDay,moons.get(activeDay)));
+     if(sunToggle.checked){
+      const sun=sky.sun(engine,activeDay,skyPlace.value);
+      if(sun){add("Sonnenaufgang · "+sun.name,sun.rise?sun.rise+" Uhr":"Nicht verfügbar");
+       add("Sonnenuntergang · "+sun.name,sun.set?sun.set+" Uhr":"Nicht verfügbar");}
+     }
+    }
+    out.append(info);
+   }
   }
   detail();
-  const monthStart=key(shown),monthEnd=key(localDay(y,m+1,1));
-  set("#school-state",!$("#school").checked||!schoolData&&!schoolFailed?"":schoolFailed?"Die Ferienübersicht konnte nicht geladen werden.":monthStart<schoolData.from||monthEnd>schoolData.to?"Für diesen Monat sind hier keine vollständigen Ferientermine hinterlegt. Bitte prüfe den KMK-Ferienkalender.":"Schulferien: KMK-Daten für "+schoolData.schoolYear+".");
+  const years=schoolYears();
+  const yr=m>=8?y:y-1;
+  set("#school-state",!$("#school").checked||!schoolArchive&&!schoolFailed?"":schoolFailed?"Die Ferienübersicht konnte nicht geladen werden.":!schoolArchive[yr]?"Für diesen Monat liegt kein vollständiges Schuljahr vor. Bitte prüfe das KMK-Archiv.":"Schulferien: KMK-Daten von "+years[0]+"/"+(years[0]+1)+" bis "+years.at(-1)+"/"+(years.at(-1)+1)+".");
   if(y<2026||y>2035)set("#school-state",$("#school-state").textContent+" Feiertage werden nur für 2026 bis 2035 angezeigt.");
  }
  for(const [id,n] of [["#prev",-1],["#next",1]])$(id).addEventListener("click",()=>{shown=localDay(shown.getFullYear(),shown.getMonth()+n,1);activeDay=key(shown);calendar();});
  $("#today").addEventListener("click",()=>{const d=new Date();activeDay=key(d);shown=localDay(d.getFullYear(),d.getMonth(),1);calendar();});
- for(const id of ["region","holidays","school"])$("#"+id).addEventListener("change",()=>{saved[id]=id==="region"?$("#"+id).value:$("#"+id).checked;save();calendar();});
+ for(const id of ["region","holidays","school"])$("#"+id).addEventListener("change",()=>{saved[id]=id==="region"?$("#"+id).value:$("#"+id).checked;save();if(id==="region"&&!saved.skyPlace)skyPlace.value=sky.regional[$("#region").value];calendar();});
  let importedView=null,importError="",lastImportedURL="";
  function showShareNote(){
   const message=importError?importError
    :importedView===mode?(mode==="stoppuhr"?"Geteilter Stand: Die Stoppuhr ist pausiert. Dein eigener gespeicherter Verlauf bleibt unverändert."
    :mode==="wecker"||mode==="timer"?"Geteilter Stand: Es wurde kein Signal gestartet."
-   :mode==="weltuhr"?"Geteilter Stand: dieselben Städte, mit der aktuellen Uhrzeit.":"Geteilter Kalenderstand."):"";
+   :mode==="weltuhr"?"Geteilter Stand: dieselben Städte, mit der aktuellen Uhrzeit.":mode==="ferien"?"Geteilte Ferienübersicht.":"Geteilter Kalenderstand."):"";
   set("#shared-note",message);$("#shared-note").hidden=!message;
  }
  function applySharedSignal(kind,volume,repeat){
@@ -539,9 +633,12 @@ if(typeof document!=="undefined"){
    alarmFields[0].value=pad(values[0]);alarmFields[1].value=pad(values[1]);
    applySharedSignal("alarm",values[2],values[3]);sharedAlarms=values[4];renderSharedAlarms();
   }
+  if(view==="ferien"){ferienYear=values[0];ferienRegion.value=values[1];}
   if(view==="kalender"){
    shown=localDay(values[0],values[1],1);activeDay=values[2];$("#region").value=values[3];
    $("#holidays").checked=values[4];$("#school").checked=values[5];
+   moonToggle.checked=values[6]===true;sunToggle.checked=values[7]===true;
+   skyPlace.value=values[8]??sky.regional[values[3]];
   }
  }
  function shareValues(){
@@ -558,7 +655,8 @@ if(typeof document!=="undefined"){
    const active=[...alarms.keys()].sort((a,b)=>a-b).map(t=>[t,Math.ceil(Math.max(0,t-now)/1000)]);
    return [...alarmFields.map(f=>Number(f.value)),signals.alarm.volume,signals.alarm.repeat,[...sharedAlarms,...active]];
   }
-  return [shown.getFullYear(),shown.getMonth(),activeDay,$("#region").value,$("#holidays").checked,$("#school").checked];
+  if(mode==="ferien")return schoolYears().length?[ferienYear,ferienRegion.value]:null;
+  return [shown.getFullYear(),shown.getMonth(),activeDay,$("#region").value,$("#holidays").checked,$("#school").checked,moonToggle.checked,sunToggle.checked,skyPlace.value];
  }
  const shareDialog=$("#share-dialog"),shareLink=$("#share-link");
  let openShareURL=null,shareTitle="";
@@ -569,7 +667,7 @@ if(typeof document!=="undefined"){
   set("#share-title",views[mode]+" teilen");
   set("#share-description",openShareURL
    ?"Der Link enthält den aktuellen Stand. Wer den Link hat, kann die enthaltenen Werte sehen."
-   :values===null?"Bitte vervollständige zuerst die Zeiteingabe."
+   :values===null?(shareView==="ferien"?"Es sind noch keine Ferientermine geladen.":"Bitte vervollständige zuerst die Zeiteingabe.")
    :"Der vollständige Stand passt nicht in einen Link mit höchstens "+shareLimit+" Zeichen. Es wurde kein gekürzter Link erstellt.");
   set("#share-status","");shareLink.value=openShareURL??"";
   $("#share-options").hidden=!openShareURL;
@@ -586,6 +684,11 @@ if(typeof document!=="undefined"){
   try{await navigator.share({title:shareTitle,url:openShareURL});}
   catch(e){if(e.name!=="AbortError")set("#share-status","Teilen war hier nicht möglich. Du kannst den Link kopieren.");}
  });
- fetch("ferien.json").then(r=>{if(!r.ok)throw Error();return r.json();}).then(r=>{schoolData=r;if(mode==="kalender")calendar();}).catch(()=>{schoolFailed=true;if(mode==="kalender")calendar();});
+ fetch("ferien-archiv.json?v=1").then(r=>{if(!r.ok)throw Error();return r.json();}).then(r=>{
+  schoolArchive=r;
+  ferienSelect.replaceChildren(...schoolYears().reverse().map(y=>new Option(y+"/"+(y+1),String(y))));
+  ferienSelect.disabled=false;
+  if(mode==="kalender")calendar();if(mode==="ferien")renderFerien();
+ }).catch(()=>{schoolFailed=true;if(mode==="kalender")calendar();if(mode==="ferien")renderFerien();});
  renderCities();renderStopHistory();importShare();route();stop();timer();
 }
