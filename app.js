@@ -228,6 +228,26 @@ if(typeof document!=="undefined"){
   helpState.textContent=message;
   helpState.hidden=!message;helpContent.hidden=Boolean(message);helpRetry.hidden=!retry;
  }
+ function showHelpImages(images){
+  const figures=[];
+  for(const image of Array.isArray(images)?images:[]){
+   if(!image||typeof image.file!=="string"||!/^[-a-z0-9_]+\.webp$/.test(image.file)||
+      typeof image.alt!=="string"||!image.alt||typeof image.caption!=="string"||!image.caption||
+      !Number.isSafeInteger(image.width)||image.width<1||!Number.isSafeInteger(image.height)||image.height<1)continue;
+   const picture=el("img");
+   picture.alt=image.alt;
+   picture.width=image.width;
+   picture.height=image.height;
+   picture.loading="lazy";
+   picture.decoding="async";
+   picture.src=document.documentElement.hasAttribute("data-offline")&&/^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/.test(image.src)
+    ?image.src:"docs/help/images/"+image.file;
+   const figure=el("figure",null,"help-figure");
+   figure.append(picture,el("figcaption",image.caption));
+   figures.push(figure);
+  }
+  $("#help-images").replaceChildren(...figures);
+ }
  function showHelpTopic(){
   if(!helpData)return;
   const topic=helpData[helpSelect.value];
@@ -237,6 +257,7 @@ if(typeof document!=="undefined"){
   set("#help-topic-title",topic.title);
   set("#help-intro",topic.intro);
   $("#help-steps").replaceChildren(...topic.steps.map(step=>el("li",step)));
+  showHelpImages(topic.images);
   set("#help-note",topic.note);
   helpStatus("");
  }
@@ -244,7 +265,7 @@ if(typeof document!=="undefined"){
   if(helpData){showHelpTopic();return;}
   if(helpRequest)return;
   helpStatus("Die Hilfe wird geladen …");
-  helpRequest=appData("offline-help-data","help.json?v=1").then(data=>{
+  helpRequest=appData("offline-help-data","docs/help/topics.json").then(data=>{
    helpData=data;showHelpTopic();
   }).catch(()=>helpStatus("Die Hilfe konnte nicht geladen werden.",true)).finally(()=>{helpRequest=null;});
  }
@@ -599,7 +620,7 @@ if(typeof document!=="undefined"){
    if(name)run.push(name);
    stopHistory.unshift(run);saveStopHistory();renderStopHistory();
   }
-  labelInput.value="";$("#stop-label-details").open=false;updateLabelSummary();
+  labelInput.value="";updateLabelSummary();
   sw=null;swAccum=0;lapTimes=[];renderLaps();stop();
  });
  $("#stop-lap").addEventListener("click",()=>{lapTimes.push(ticks(elapsed()));$("#laps").prepend(lapItem(lapTimes,lapTimes.length-1));});

@@ -15,7 +15,7 @@
     "steps": [
       "Tippe auf „Start“. „Runde“ hält eine Zwischenzeit fest, ohne die Stoppuhr anzuhalten. „Pause“ hält die Messung an. Tippe auf „Weiter“, um die Messung fortzusetzen.",
       "Mit „Speichern & zurücksetzen“ legst du den Durchlauf samt Runden im „Verlauf“ ab und beginnst wieder bei null.",
-      "Öffne bei Bedarf „Beschriftung hinzufügen“ und benenne den Durchlauf. „Verlauf löschen“ leert die gespeicherten Durchläufe nach deiner Bestätigung.",
+      "Öffne bei Bedarf „Beschriftung hinzufügen“ und benenne den Durchlauf. Nach dem Speichern bleibt ein geöffnetes Feld für die nächste Beschriftung leer. „Verlauf löschen“ leert die gespeicherten Durchläufe nach deiner Bestätigung.",
       "Über „Teilen“ kannst du deine Ansicht weitergeben. Schalte „Beschriftungen mitteilen“ nur ein, wenn die Empfänger diese Namen oder Notizen sehen dürfen."
     ],
     "note": "„Vollbild“ blendet unten die Werkzeugleiste aus. Mit „Vollbild beenden“ holst du sie zurück, ohne die laufende Messung zu stoppen."
@@ -29,7 +29,16 @@
       "Tippe auf „Start“. Mit „Pause“ hältst du den Countdown an, mit „Fortsetzen“ läuft er weiter. „Zurücksetzen“ beendet den Countdown und zeigt wieder die gewählte Dauer.",
       "Bei „Bis zum Ausschalten“ stoppt „Ton ausschalten“ den Alarm am Ende der eingestellten Dauer."
     ],
-    "note": "Lass die Seite geöffnet und das Gerät wach. Bei gesperrtem Bildschirm oder im Hintergrund kann sich das Signal verspäten oder ausbleiben."
+    "note": "Lass die Seite geöffnet und das Gerät wach. Bei gesperrtem Bildschirm oder im Hintergrund kann sich das Signal verspäten oder ausbleiben.",
+    "images": [
+      {
+        "file": "timer.webp",
+        "alt": "Timer auf 00:05:00 eingestellt. Über Start beginnt der Countdown.",
+        "caption": "Beispiel: Wähle fünf Minuten über die Schnellauswahl. Prüfe die Anzeige und tippe dann auf Start.",
+        "width": 699,
+        "height": 629
+      }
+    ]
   },
   "wecker": {
     "title": "Wecker",

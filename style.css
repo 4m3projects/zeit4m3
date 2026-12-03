@@ -157,3 +157,7 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 .help-dialog h3{margin:.8rem 0 .25rem;font-size:1.1rem}
 .help-dialog ol{padding-inline-start:1.35rem}
 .help-dialog li+li{margin-block-start:.45rem}
+
+.help-figure{margin:.85rem 0 1rem}
+.help-figure img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:.65rem}
+.help-figure figcaption{margin-block-start:.4rem;color:var(--muted);font-size:.875rem}
