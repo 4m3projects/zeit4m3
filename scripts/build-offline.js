@@ -11,6 +11,7 @@ function replaceOnce(html,pattern,replacement){
 function buildOffline(){
  let html=read("index.html").replace('<html lang="de">','<html lang="de" data-offline>');
  html=replaceOnce(html,/<link rel="stylesheet" href="style\.css(?:\?[^"]*)?">/,"<style>\n"+escapeRaw(read("style.css"),"style")+"\n</style>");
+ html=replaceOnce(html,/<script defer src="i18n\.js(?:\?[^"]*)?"><\/script>/,"");
  html=replaceOnce(html,/<script defer src="calendar-sky\.js(?:\?[^"]*)?"><\/script>/,"");
  html=replaceOnce(html,/<script defer src="app\.js(?:\?[^"]*)?"><\/script>/,"");
  const data=(id,file)=>'<script type="application/json" id="'+id+'">'+read(file).replace(/</g,"\\u003c")+"</script>";
@@ -23,7 +24,7 @@ function buildOffline(){
  }
  const helpData='<script type="application/json" id="offline-help-data">'+JSON.stringify(help).replace(/</g,"\\u003c")+"</script>";
  const code=file=>"<script>\n"+escapeRaw(read(file),"script")+"\n</script>";
- const bundle=[data("offline-feriendaten","ferien-archiv.json"),data("offline-map-data","world-time-zones.json"),helpData,code("vendor/astronomy.browser.min.js"),code("calendar-sky.js"),code("app.js")].join("\n");
+ const bundle=[data("offline-feriendaten","ferien-archiv.json"),data("offline-map-data","world-time-zones.json"),helpData,data("offline-help-data-en","docs/help/topics.en.json"),code("i18n.js"),code("vendor/astronomy.browser.min.js"),code("calendar-sky.js"),code("app.js")].join("\n");
  return replaceOnce(html,/<\/body>/,bundle+"\n</body>");
 }
 if(require.main===module){
