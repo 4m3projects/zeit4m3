@@ -32,3 +32,12 @@ test("KMK-Datensatz deckt alle Bundesländer ab und verwendet exklusives Interva
  }
  assert.ok(school.states.NW.some(([a,b])=>a==="2026-12-23"&&b==="2027-01-07"));
 });
+
+test("Zeiteingabe kann unabhängig je Einheit auf- und abwärts umlaufen", () => {
+ const {stepTime}=require("./app.js");
+ assert.equal(stepTime("59",59,1),0);
+ assert.equal(stepTime("00",59,-1),59);
+ assert.equal(stepTime("23",23,3),2);
+ assert.equal(stepTime("01",23,-3),22);
+ assert.equal(stepTime("",59,1),1);
+});
