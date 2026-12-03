@@ -15,7 +15,7 @@ function buildOffline(){
  html=replaceOnce(html,/<script defer src="app\.js(?:\?[^"]*)?"><\/script>/,"");
  const data=(id,file)=>'<script type="application/json" id="'+id+'">'+read(file).replace(/</g,"\\u003c")+"</script>";
  const code=file=>"<script>\n"+escapeRaw(read(file),"script")+"\n</script>";
- const bundle=[data("offline-feriendaten","ferien-archiv.json"),data("offline-map-data","world-time-zones.json"),code("vendor/astronomy.browser.min.js"),code("calendar-sky.js"),code("app.js")].join("\n");
+ const bundle=[data("offline-feriendaten","ferien-archiv.json"),data("offline-map-data","world-time-zones.json"),data("offline-help-data","help.json"),code("vendor/astronomy.browser.min.js"),code("calendar-sky.js"),code("app.js")].join("\n");
  return replaceOnce(html,/<\/body>/,bundle+"\n</body>");
 }
 if(require.main===module){

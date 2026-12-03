@@ -220,6 +220,57 @@ if(typeof document!=="undefined"){
  function save(){try{localStorage.setItem("zeit4m3:v1",JSON.stringify(saved));}catch{}}
  const views={weltuhr:"Weltuhr",stoppuhr:"Stoppuhr",timer:"Timer",wecker:"Wecker",kalender:"Kalender",ferien:"Ferien"};
  let mode="weltuhr";
+ const helpDialog=$("#help-dialog"),helpSelect=$("#help-topic"),helpOpen=$("#help-open");
+ const helpState=$("#help-state"),helpContent=$("#help-content"),helpRetry=$("#help-retry");
+ let helpData=null,helpRequest=null;
+ helpSelect.replaceChildren(...Object.entries(views).map(([id,title])=>new Option(id==="ferien"?"Ferienübersicht":title,id)));
+ function helpStatus(message,retry=false){
+  helpState.textContent=message;
+  helpState.hidden=!message;helpContent.hidden=Boolean(message);helpRetry.hidden=!retry;
+ }
+ function showHelpTopic(){
+  if(!helpData)return;
+  const topic=helpData[helpSelect.value];
+  if(!topic||typeof topic.title!=="string"||!Array.isArray(topic.steps)){
+   helpStatus("Für diese Ansicht ist noch keine Hilfe verfügbar.");return;
+  }
+  set("#help-topic-title",topic.title);
+  set("#help-intro",topic.intro);
+  $("#help-steps").replaceChildren(...topic.steps.map(step=>el("li",step)));
+  set("#help-note",topic.note);
+  helpStatus("");
+ }
+ function loadHelp(){
+  if(helpData){showHelpTopic();return;}
+  if(helpRequest)return;
+  helpStatus("Die Hilfe wird geladen …");
+  helpRequest=appData("offline-help-data","help.json?v=1").then(data=>{
+   helpData=data;showHelpTopic();
+  }).catch(()=>helpStatus("Die Hilfe konnte nicht geladen werden.",true)).finally(()=>{helpRequest=null;});
+ }
+ function openHelp(){
+  if(helpDialog.open)return;
+  helpSelect.value=mode;
+  loadHelp();
+  helpDialog.showModal();
+ }
+ helpOpen.addEventListener("click",openHelp);
+ helpRetry.addEventListener("click",loadHelp);
+ helpSelect.addEventListener("change",showHelpTopic);
+ function openLinkedHelp(){
+  if(new URLSearchParams(location.search).get("hilfe")!=="1")return;
+  if(helpDialog.open){helpSelect.value=mode;showHelpTopic();}
+  else openHelp();
+ }
+ helpDialog.addEventListener("close",()=>{
+  const url=new URL(location.href);
+  if(url.searchParams.get("hilfe")==="1"){
+   url.searchParams.delete("hilfe");
+   try{history.replaceState(history.state,"",url);}catch{/* Lokale Dateivorschau. */}
+  }
+  helpOpen.focus({preventScroll:true});
+ });
+
  function route(){
   const h=location.hash.slice(1).split("?")[0];mode=Object.hasOwn(views,h)?h:"weltuhr";
   all(".view").forEach(s=>s.hidden=s.id!==mode);
@@ -233,7 +284,7 @@ if(typeof document!=="undefined"){
   showShareNote();
   if(mode==="kalender")calendar();if(mode==="ferien")renderFerien();if(mode==="weltuhr"){clock();loadZoneMap();}if(mode==="stoppuhr")stop();if(mode==="timer")timer();if(mode==="wecker")updateAlarms(Date.now());
  }
- window.addEventListener("hashchange",()=>{importShare();route();window.scrollTo(0,0);});
+ window.addEventListener("hashchange",()=>{importShare();route();openLinkedHelp();window.scrollTo(0,0);});
  const formats=new Map();
  function fmt(zone,kind){
   const k=zone+kind;if(!formats.has(k))formats.set(k,new Intl.DateTimeFormat("de-DE",{
@@ -1059,4 +1110,5 @@ if(typeof document!=="undefined"){
   if(mode==="kalender")calendar();if(mode==="ferien")renderFerien();
  }).catch(()=>{schoolFailed=true;if(mode==="kalender")calendar();if(mode==="ferien")renderFerien();});
  renderCities();renderStopHistory();restoreAlarms();importShare();route();stop();timer();
+ openLinkedHelp();
 }
