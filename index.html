@@ -7,7 +7,27 @@
  try{const saved=localStorage.getItem(key);if(saved==="light"||saved==="dark")choice=saved;}catch{}
  root.dataset.theme=choice==="system"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):choice;
 })();
-</script><title>Zeit4M3 · Deine Zeit im Blick</title><link rel="stylesheet" href="style.css?v=24"><script defer src="i18n.js?v=2"></script><script defer src="calendar-sky.js?v=9"></script><script defer src="app.js?v=23"></script></head><body>
+</script><title>Zeit4M3 · Deine Zeit im Blick</title><link rel="stylesheet" href="style.css?v=24"><script defer src="i18n.js?v=2"></script><script defer src="calendar-sky.js?v=9"></script><script defer src="app.js?v=23"></script>
+<!-- 4M3:share-preview -->
+<meta name="description" content="Weltuhr, Stoppuhr, Timer, Wecker und Kalender in einem Browser-Tool.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="4M3">
+<meta property="og:title" content="Zeit4M3">
+<meta property="og:description" content="Weltuhr, Stoppuhr, Timer, Wecker und Kalender in einem Browser-Tool.">
+<meta property="og:url" content="https://4m3projects.github.io/zeit4m3/">
+<meta property="og:locale" content="de_DE">
+<meta property="og:image" content="https://4m3projects.github.io/bilder/teilen/zeit4m3.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Eine stilisierte analoge Uhr.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Zeit4M3">
+<meta name="twitter:description" content="Weltuhr, Stoppuhr, Timer, Wecker und Kalender in einem Browser-Tool.">
+<meta name="twitter:image" content="https://4m3projects.github.io/bilder/teilen/zeit4m3.jpg">
+<meta name="twitter:image:alt" content="Eine stilisierte analoge Uhr.">
+<!-- /4M3:share-preview -->
+</head><body>
 <div class="sticky"><header class="top"><a class="brand" href="#weltuhr">Zeit<span>4M3</span></a><nav aria-label="Ansichten"><a href="#weltuhr">Weltuhr</a><a href="#stoppuhr">Stoppuhr</a><a href="#timer">Timer</a><a href="#wecker">Wecker</a><a href="#kalender">Kalender</a></nav><div id="fullscreen-controls" class="fullscreen-controls" hidden><button id="fullscreen-close" type="button">Vollbild beenden</button><small id="fullscreen-fallback" hidden>Browserleiste bleibt sichtbar</small></div><details class="lang-menu" id="lang-menu" data-no-translate><summary id="lang-trigger" aria-label="Sprache"><span aria-hidden="true">🇩🇪</span><strong>DE</strong></summary><ul><li><a id="lang-de" href="./" lang="de" hreflang="de">🇩🇪 Deutsch</a></li><li><a id="lang-en" href="?lang=en" lang="en" hreflang="en">🇬🇧 English</a></li></ul></details><button id="help-open" class="help-trigger" type="button" aria-label="Hilfe zu dieser Ansicht" aria-haspopup="dialog" title="Hilfe zu dieser Ansicht">?</button></header><nav class="crumb" aria-label="Brotkrümelnavigation"><a href="https://4m3projects.github.io/infos/projekte/tools/">Tools</a><span aria-hidden="true">›</span><a href="#weltuhr">Zeit4M3</a><span aria-hidden="true">›</span><span id="crumb-calendar-parent" class="crumb-parent" hidden><a href="#kalender">Kalender</a><span aria-hidden="true">›</span></span><span id="crumb" aria-current="page">Weltuhr</span></nav><div id="signals" aria-label="Aktive Signale"><div id="alert-timer" class="notice signal-alert" hidden><span id="alert-timer-text" role="status"></span> <button id="dismiss-timer" type="button">Ton ausschalten</button></div><div id="alert-alarm" class="notice signal-alert" hidden><span id="alert-alarm-text" role="status"></span> <button id="dismiss-alarm" type="button">Ton ausschalten</button></div></div></div>
 <main>
 <p id="offline-copy-note" class="notice" hidden><strong>Offline-Version.</strong> Links zu Quellen, zu 4M3 und geteilte Links öffnen die Online-Version.</p>
